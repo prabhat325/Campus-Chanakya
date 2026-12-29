@@ -1,29 +1,29 @@
-# 🎓 Campus Chanakya 
-### Intelligent Campus Management System | ML • Deep Learning • GenAI
+# 🎓 Campus Chanakya
+### Intelligent Campus Management System | Machine Learning • Deep Learning • GenAI
 
-Campus Chanakya is an AI-powered college management and student engagement platform designed to bring academic management, campus communication, student analytics and intelligent recommendations into a single ecosystem.
+Campus Chanakya is an intelligent, AI-powered campus management platform designed to bring academic management, student engagement, campus communication and personalized learning into a unified ecosystem.
 
-The upgraded vision of Campus Chanakya  combines **Machine Learning, Deep Learning, Natural Language Processing and Generative AI** to transform traditional college ERP systems into intelligent, data-driven platforms.
-
----
-
-## 🚀 Project Vision
-
-Traditional college ERP systems primarily store and display student information. Campus Chanakya aims to go beyond that by using AI/ML to generate meaningful insights, predict academic outcomes and personalize the student experience.
-
-The platform focuses on:
-
-- Intelligent academic performance prediction.
-- Student academic risk analysis.
-- Deep learning-based document classification.
-- Personalized course and club recommendations.
-- AI-powered campus announcements.
-- Intelligent student community moderation.
-- Automated academic and administrative workflows.
+The platform integrates **Machine Learning, Deep Learning, Natural Language Processing and Generative AI** to move beyond traditional college ERP systems by providing predictive academic insights, intelligent automation, personalized recommendations and data-driven decision-making.
 
 ---
 
-## ✨ Core Features
+## 🚀 Vision
+
+Traditional college management systems primarily focus on storing and displaying information. Campus Chanakya aims to make this information intelligent and actionable.
+
+By combining academic data, student interactions and AI-powered systems, the platform aims to:
+
+- Predict student academic performance.
+- Identify students who may need academic assistance.
+- Automate campus notice processing and classification.
+- Provide personalized learning and club recommendations.
+- Improve student community safety through intelligent moderation.
+- Optimize academic scheduling.
+- Simplify communication between students, faculty and administration.
+
+---
+
+## ✨ Key Features
 
 ### 1. Unified Smart Dashboard
 - Centralized student dashboard.
@@ -34,7 +34,7 @@ The platform focuses on:
 ### 2. Smart Announcements (OCR + GenAI)
 - Upload academic notices in image or PDF format.
 - Extract text using EasyOCR.
-- Generate AI-powered summaries and titles.
+- Generate AI-powered summaries and titles using Google Gemini.
 - Automatically categorize announcements.
 - Highlight important deadlines and information.
 
@@ -47,7 +47,7 @@ The platform focuses on:
 - Subject-wise attendance tracking.
 - Present, absent and total class statistics.
 - Calculate permissible bunk opportunities while maintaining attendance requirements.
-- Calculate the classes required to reach a target attendance percentage.
+- Calculate the number of classes required to reach a target attendance percentage.
 
 ### 5. AI-Assisted Assignment Management
 - Assignment deadline tracking.
@@ -74,16 +74,16 @@ The platform focuses on:
 
 ---
 
-# 🧠 Machine Learning & Deep Learning (Campus Chanakya 2.0)
+# 🧠 Machine Learning & Deep Learning Modules
 
-The next development phase introduces dedicated ML/DL modules to make the platform predictive, personalized and intelligent.
+Campus Chanakya incorporates dedicated ML and DL systems to make campus management predictive, personalized and intelligent.
 
 ### 1. Student Academic Performance Prediction
-**Approach:** Supervised Machine Learning
+**Domain:** Supervised Machine Learning
 
 Predict expected academic performance using:
-- Previous semester SGPA/CGPA.
-- Attendance records.
+- Previous semester SGPA and CGPA.
+- Subject-wise attendance.
 - Internal examination marks.
 - Assignment submission history.
 - Historical academic performance.
@@ -98,9 +98,15 @@ Predict expected academic performance using:
 - Identification of factors influencing predictions.
 
 ### 2. Student Academic Risk Prediction
-**Approach:** Classification
+**Domain:** Classification & Predictive Analytics
 
-Identify students who may require additional academic support based on attendance, examination performance and assignment trends.
+Identify students who may require additional academic support based on academic and engagement patterns.
+
+**Input Features:**
+- Attendance trends.
+- Internal examination performance.
+- Assignment submission history.
+- Semester-wise performance changes.
 
 **Models:**
 - Logistic Regression
@@ -108,7 +114,7 @@ Identify students who may require additional academic support based on attendanc
 - XGBoost Classifier
 
 ### 3. Deep Learning-Based Notice Classification
-**Approach:** NLP + Deep Learning
+**Domain:** NLP & Deep Learning
 
 Automatically classify extracted announcement text into categories such as:
 - Examination
@@ -116,19 +122,27 @@ Automatically classify extracted announcement text into categories such as:
 - Internship
 - Scholarship
 - Events
-- Academic deadlines
+- Academic Deadlines
 - Administration
 
 **Models:**
-- TF-IDF + SVM (baseline)
+- TF-IDF + SVM (Baseline)
 - LSTM / BiLSTM
 - DistilBERT
 - BERT
 
-### 4. Personalized Student Recommendation System
-**Approach:** Recommendation Systems
+Additional capabilities:
+- Important information extraction.
+- Deadline identification.
+- Duplicate notice detection.
+- Urgency classification.
 
-Recommend relevant:
+### 4. Personalized Student Recommendation System
+**Domain:** Recommendation Systems
+
+Provide personalized recommendations based on student interests, preferences and interaction history.
+
+**Recommendations:**
 - Technical clubs.
 - Workshops and events.
 - Courses and learning resources.
@@ -140,29 +154,29 @@ Recommend relevant:
 - Hybrid Recommendation Systems.
 
 ### 5. Deep Learning-Based Community Moderation
-**Approach:** NLP + Transformers
+**Domain:** NLP & Transformers
 
-Develop a trained model to identify inappropriate content and improve student community safety.
+Develop trained deep learning models to identify inappropriate content and improve student community safety.
 
 **Models:**
 - BiLSTM
 - DistilBERT
 
-**Classification categories:**
-- Toxic content.
+**Classification Categories:**
+- Toxic Content.
 - Harassment.
-- Hate speech.
-- Offensive language.
-- Threatening content.
+- Hate Speech.
+- Offensive Language.
+- Threatening Content.
 
 ### 6. Intelligent Timetable Optimization
-**Approach:** Optimization Algorithms
+**Domain:** Artificial Intelligence & Optimization
 
-Generate optimized academic schedules considering:
+Generate optimized academic schedules while considering:
 - Faculty availability.
 - Classroom availability.
 - Laboratory requirements.
-- Batch schedules.
+- Student batch schedules.
 - Scheduling conflicts.
 
 **Algorithms:**
@@ -174,7 +188,7 @@ Generate optimized academic schedules considering:
 
 ## 🛠️ Technology Stack
 
-### Backend
+### Backend Development
 - Python
 - FastAPI
 - SQLite3
@@ -201,7 +215,7 @@ Generate optimized academic schedules considering:
 - pdf2image
 - pypdf
 
-### Frontend
+### Frontend Development
 - HTML5
 - CSS3
 - JavaScript
@@ -216,34 +230,36 @@ Generate optimized academic schedules considering:
 ## 🏗️ System Architecture
 
 ```text
-                  STUDENT / FACULTY
-                          |
-                          v
-                    FRONTEND
-                          |
-                          v
-                   FASTAPI BACKEND
-                          |
-           +--------------+--------------+
-           |              |              |
-           v              v              v
-       DATABASE       ERP MODULES     ML/DL SERVICE
-           |              |              |
-           |         +----+----+         |
-           |         |         |         |
-           |      Attendance Results  Academic ML
-           |      Notices    Assignments
-           |                            NLP Models
-           |                            Recommendation
-           |                            Moderation
-           |                                |
-           +--------------------------------+
-                          |
-                          v
-                  INTELLIGENT INSIGHTS
-                          |
-                          v
-                    USER DASHBOARD
+                 STUDENTS / FACULTY / ADMIN
+                            |
+                            v
+                        FRONTEND
+                            |
+                            v
+                      FASTAPI BACKEND
+                            |
+          +-----------------+-----------------+
+          |                 |                 |
+          v                 v                 v
+       DATABASE         ERP MODULES       ML/DL SERVICE
+          |                 |                 |
+          |            +----+----+       +----+------+
+          |            |         |       |           |
+          |        Attendance  Results  ML Models   DL Models
+          |        Notices     Assignments
+          |                              |
+          |                       Recommendations
+          |                       NLP Classification
+          |                       Academic Prediction
+          |                       Content Moderation
+          |                              |
+          +------------------------------+
+                            |
+                            v
+                    INTELLIGENT INSIGHTS
+                            |
+                            v
+                      USER DASHBOARD
 ```
 
 ---
@@ -289,7 +305,7 @@ Campus-Chanakya/
 └── README.md
 ```
 
-*The structure above represents the proposed organization for Campus Chanakya 2.0; adapt it to the actual repository as modules are developed.*
+*The directory structure represents the proposed project organization and can be adapted as development progresses.*
 
 ---
 
@@ -300,21 +316,20 @@ Campus-Chanakya/
 - Git
 - pip
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Aayansh207/Campus-Chanakya.git
-
 cd Campus-Chanakya
 ```
 
-### 2. Create a virtual environment
+### 2. Create a Virtual Environment
 
 ```bash
 python -m venv venv
 ```
 
-Activate it:
+Activate the environment:
 
 **Windows**
 ```bash
@@ -326,13 +341,13 @@ venv\Scripts\activate
 source venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 3. Install Dependencies
 
 ```bash
 pip install -r backend/requirements.txt
 ```
 
-### 4. Configure environment variables
+### 4. Configure Environment Variables
 
 Create a `.env` file and configure the required credentials:
 
@@ -342,15 +357,15 @@ SECRET_KEY=your_secret_key
 DATABASE_URL=sqlite:///./campus_chanakya.db
 ```
 
-### 5. Start the backend
+### 5. Start the Backend
 
-Use the actual FastAPI application entry point:
+Run the FastAPI application using its configured entry point:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-### 6. Access API documentation
+### 6. Access API Documentation
 
 ```text
 http://127.0.0.1:8000/docs
@@ -361,32 +376,38 @@ http://127.0.0.1:8000/docs
 ## 🔮 Future Scope
 
 - AI-powered academic assistant.
+- Advanced academic performance analytics.
 - Intelligent timetable optimization.
-- Advanced student performance analytics.
 - Personalized placement preparation recommendations.
 - Alumni networking and mentorship.
 - Voice-based campus assistant.
 - Advanced agentic AI workflows.
 - Integration with institutional ERP systems.
+- Advanced student engagement analytics.
 
 ---
 
 ## 🔐 Data Privacy & Responsible AI
 
-- Protect student information using secure authentication.
-- Use authorized and anonymized academic datasets for model development.
-- Keep predictive insights advisory rather than using them as automatic decisions.
-- Evaluate models for bias and reliability.
-- Protect API credentials and sensitive information through environment variables.
+- Secure authentication and authorization.
+- Protection of student academic information.
+- Use of authorized and anonymized datasets for model training.
+- Explainable and responsible predictive analytics.
+- Secure storage of API credentials and sensitive information.
+- Human oversight for consequential academic decisions.
 
 ---
 
-## 🎯 Project Objective
+## 🎯 Objective
 
-Campus Chanakya aims to create a unified intelligent campus ecosystem where students, faculty and administrators can interact with academic information through predictive analytics, intelligent automation and personalized AI-driven experiences.
+Campus Chanakya aims to build a unified intelligent campus ecosystem where students, faculty and administrators can interact with academic information through predictive analytics, intelligent automation and personalized AI-driven experiences.
 
-**From managing campus activities to understanding student needs — Campus Chanakya brings intelligence to campus life.**
+**Making campus management smarter, academic insights more meaningful and student experiences more intelligent.**
 
 ---
+
+## 👨‍💻 Repository
+
+**GitHub:** [Campus-Chanakya](https://github.com/Aayansh207/Campus-Chanakya)
 
 ⭐ If you find this project interesting, consider starring the repository!
