@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import ProfDashboardPage from './pages/ProfDashboardPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
+import TimetablePage from './pages/TimetablePage';
 
 function ComingSoon({ title }) {
   return (
@@ -28,7 +29,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute allowedRoles={['student']} />}>
             <Route path="/student/profile" element={<StudentDashboardPage />} />
-            <Route path="/student/timetable" element={<ComingSoon title="Student Timetable" />} />
+            <Route path="/student/timetable" element={<TimetablePage title="Student Timetable" />} />
             <Route path="/student/attendance" element={<ComingSoon title="Attendance & Bunk Advisor" />} />
             <Route path="/student/assignments" element={<ComingSoon title="Assignments" />} />
             <Route path="/student/announcements" element={<ComingSoon title="Official Announcements" />} />
@@ -39,7 +40,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute allowedRoles={['professor']} />}>
             <Route path="/professor/profile" element={<ProfDashboardPage />} />
-            <Route path="/professor/timetable" element={<ComingSoon title="Teaching Timetable" />} />
+            <Route path="/professor/timetable" element={<TimetablePage title="Teaching Timetable" />} />
             <Route path="/professor/attendance" element={<ComingSoon title="Mark Attendance" />} />
             <Route path="/professor/assignments" element={<ComingSoon title="Manage Assignments" />} />
             <Route path="/professor/announcements" element={<ComingSoon title="Announcements" />} />

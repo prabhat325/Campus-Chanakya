@@ -1,0 +1,96 @@
+.timetable-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.timetable-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.day-column {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  box-shadow: 0 4px 12px rgba(32, 20, 10, 0.06);
+}
+
+.day-heading {
+  font-family: 'Cinzel', serif;
+  font-size: 1.05rem;
+  color: var(--primary);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.tt-slot-card {
+  padding: 10px 12px;
+  border-radius: 5px;
+  margin-bottom: 10px;
+  border-left: 4px solid var(--gold);
+  background: rgba(245, 240, 228, 0.75);
+}
+
+.tt-slot-card:last-child {
+  margin-bottom: 0;
+}
+
+.tt-slot-lecture {
+  border-left-color: var(--primary);
+}
+
+.tt-slot-lab {
+  border-left-color: var(--gold);
+}
+
+.tt-slot-break {
+  border-left-color: var(--public-notice);
+  opacity: 0.85;
+}
+
+.tt-time {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  margin-bottom: 4px;
+}
+
+.tt-subject {
+  font-family: 'Lora', Georgia, serif;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--foreground);
+}
+
+.tt-meta {
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+  margin-top: 3px;
+}
