@@ -1,19 +1,19 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 import LoginPage from './pages/LoginPage';
+import ProfDashboardPage from './pages/ProfDashboardPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import StudentDashboardPage from './pages/StudentDashboardPage';
 
-function PortalStub({ title, subtitle }) {
-  const { user } = useAuth();
+function ComingSoon({ title }) {
   return (
     <section className="royal-card">
-      <h1 className="font-royal" style={{ color: 'var(--primary)', marginBottom: '8px' }}>
+      <h1 className="font-royal" style={{ color: 'var(--primary)', marginBottom: '6px' }}>
         {title}
       </h1>
-      <p style={{ color: 'var(--muted-foreground)' }}>
-        Welcome, <strong>{user?.name}</strong> ({user?.role}). {subtitle}
-      </p>
+      <p style={{ color: 'var(--muted-foreground)' }}>Module view coming in the next commit.</p>
     </section>
   );
 }
@@ -27,39 +27,33 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           <Route element={<ProtectedRoute allowedRoles={['student']} />}>
-            <Route
-              path="/student/profile"
-              element={
-                <PortalStub
-                  title="Student Smart Dashboard"
-                  subtitle="Phase 0 shell ready — dashboard cards coming next."
-                />
-              }
-            />
+            <Route path="/student/profile" element={<StudentDashboardPage />} />
+            <Route path="/student/timetable" element={<ComingSoon title="Student Timetable" />} />
+            <Route path="/student/attendance" element={<ComingSoon title="Attendance & Bunk Advisor" />} />
+            <Route path="/student/assignments" element={<ComingSoon title="Assignments" />} />
+            <Route path="/student/announcements" element={<ComingSoon title="Official Announcements" />} />
+            <Route path="/student/results" element={<ComingSoon title="Examination Results" />} />
+            <Route path="/student/clubs" element={<ComingSoon title="Clubs & Committees" />} />
+            <Route path="/student/feed" element={<ComingSoon title="Clean Feed" />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['professor']} />}>
-            <Route
-              path="/professor/profile"
-              element={
-                <PortalStub
-                  title="Professor Portal"
-                  subtitle="Phase 0 shell ready — faculty modules coming next."
-                />
-              }
-            />
+            <Route path="/professor/profile" element={<ProfDashboardPage />} />
+            <Route path="/professor/timetable" element={<ComingSoon title="Teaching Timetable" />} />
+            <Route path="/professor/attendance" element={<ComingSoon title="Mark Attendance" />} />
+            <Route path="/professor/assignments" element={<ComingSoon title="Manage Assignments" />} />
+            <Route path="/professor/announcements" element={<ComingSoon title="Announcements" />} />
+            <Route path="/professor/results" element={<ComingSoon title="Enter Results" />} />
+            <Route path="/professor/feed" element={<ComingSoon title="Clean Feed" />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-            <Route
-              path="/admin/profile"
-              element={
-                <PortalStub
-                  title="Admin Command Center"
-                  subtitle="Phase 0 shell ready — management portals coming next."
-                />
-              }
-            />
+            <Route path="/admin/profile" element={<AdminDashboardPage />} />
+            <Route path="/admin/students" element={<ComingSoon title="Student Management" />} />
+            <Route path="/admin/professors" element={<ComingSoon title="Faculty Management" />} />
+            <Route path="/admin/timetable" element={<ComingSoon title="Timetable Management" />} />
+            <Route path="/admin/announcements" element={<ComingSoon title="Notice Management" />} />
+            <Route path="/admin/feed" element={<ComingSoon title="Feed Moderation" />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />
