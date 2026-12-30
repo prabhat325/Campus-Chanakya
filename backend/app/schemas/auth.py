@@ -10,7 +10,7 @@ UserRole = Literal["student", "professor", "admin"]
 class LoginRequest(BaseModel):
     identifier: str = Field(..., min_length=1, description="Reg no, emp ID, username, or email")
     password: str = Field(..., min_length=1)
-    role: UserRole
+    role: UserRole | None = None
 
 
 class TokenResponse(BaseModel):

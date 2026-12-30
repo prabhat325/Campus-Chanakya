@@ -90,3 +90,12 @@ def test_expired_jwt_rejected(client: TestClient) -> None:
         headers={"Authorization": f"Bearer {expired_token}"},
     )
     assert res.status_code == 401
+
+
+def test_login_auto_detects_role_without_explicit_role(client: TestClient) -> None:
+    res = client.post(
+        "/api/auth/login",
+        json={"identifier": "PROF001", "password": "ProfPass!123"},
+    )
+    assert res.status_code == 200
+    assert res.json()["role"] == "professor"

@@ -31,28 +31,40 @@ _ROLE_TABLE_MAP = {
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: sqlite3.Connection = Depends(get_db)) -> TokenResponse:
     """Authenticate a student, professor, or admin and return a signed JWT."""
-    table, id_col = _ROLE_TABLE_MAP[payload.role]
-    row = db.execute(
-        f"SELECT * FROM {table} WHERE {id_col} = ? OR email = ?",
-        (payload.identifier, payload.identifier),
-    ).fetchone()
+    roles_to_check = [payload.role] if payload.role else ["student", "professor", "admin"]
 
-    if row is None or not verify_password(payload.password, row["password_hash"]):
+    matched_role = None
+    matched_row = None
+    matched_id_col = None
+
+    for candidate_role in roles_to_check:
+        table, id_col = _ROLE_TABLE_MAP[candidate_role]
+        row = db.execute(
+            f"SELECT * FROM {table} WHERE {id_col} = ? OR email = ?",
+            (payload.identifier, payload.identifier),
+        ).fetchone()
+        if row is not None and verify_password(payload.password, row["password_hash"]):
+            matched_role = candidate_role
+            matched_row = row
+            matched_id_col = id_col
+            break
+
+    if matched_row is None or matched_role is None or matched_id_col is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials.",
         )
 
-    must_change = bool(row["must_change_password"]) if payload.role == "student" else False
+    must_change = bool(matched_row["must_change_password"]) if matched_role == "student" else False
     token = create_access_token(
-        subject=str(row["id"]),
-        role=payload.role,
-        extra_claims={"identifier": row[id_col], "name": row["name"]},
+        subject=str(matched_row["id"]),
+        role=matched_role,
+        extra_claims={"identifier": matched_row[matched_id_col], "name": matched_row["name"]},
     )
     return TokenResponse(
         access_token=token,
-        role=payload.role,
-        name=row["name"],
+        role=matched_role,
+        name=matched_row["name"],
         must_change_password=must_change,
     )
 
