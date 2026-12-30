@@ -79,16 +79,39 @@
 
 .auth-title {
   font-family: 'Cinzel', serif;
-  font-size: 1.6rem;
-  letter-spacing: 0.12em;
-  color: var(--auth-primary);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  color: #ffffff;
   margin-bottom: 6px;
 }
 
 .auth-subtitle {
+  font-family: 'Lora', Georgia, serif;
+  font-style: italic;
   font-size: 0.85rem;
+  color: var(--auth-primary);
+  margin-bottom: 28px;
+}
+
+.forgot-link {
+  margin-top: 16px;
+  background: none;
+  border: none;
+  color: var(--auth-primary);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
+.forgot-hint {
+  margin-top: 10px;
+  font-size: 0.78rem;
   color: var(--auth-text-muted);
-  margin-bottom: 26px;
+  line-height: 1.4;
 }
 
 .role-tabs {

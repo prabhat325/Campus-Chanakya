@@ -26,12 +26,12 @@ export function AuthProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, [logout]);
 
-  const login = useCallback(async ({ identifier, password, role }) => {
+  const login = useCallback(async ({ identifier, password }) => {
     setLoading(true);
     try {
       const data = await apiRequest('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ identifier, password, role }),
+        body: JSON.stringify({ identifier, password }),
       });
       const userObj = {
         name: data.name,

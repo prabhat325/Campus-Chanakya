@@ -31,9 +31,8 @@ export default function ProtectedRoute({ allowedRoles }) {
         style={{
           position: 'relative',
           zIndex: 1,
-          maxWidth: '1400px',
-          margin: '0 auto',
-          padding: '88px 24px 40px',
+          marginLeft: '56px',
+          padding: '84px 32px 40px',
         }}
       >
         <Outlet />
