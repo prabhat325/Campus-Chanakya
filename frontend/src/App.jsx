@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminProfessorsPage from './pages/AdminProfessorsPage';
 import AdminStudentsPage from './pages/AdminStudentsPage';
+import AdminTimetablePage from './pages/AdminTimetablePage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import AssignmentsPage from './pages/AssignmentsPage';
 import ClubsPage from './pages/ClubsPage';
@@ -16,17 +17,6 @@ import ResultsPage from './pages/ResultsPage';
 import StudentAttendancePage from './pages/StudentAttendancePage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
 import TimetablePage from './pages/TimetablePage';
-
-function ComingSoon({ title }) {
-  return (
-    <section className="royal-card">
-      <h1 className="font-royal" style={{ color: 'var(--primary)', marginBottom: '6px' }}>
-        {title}
-      </h1>
-      <p style={{ color: 'var(--muted-foreground)' }}>Module view coming in the next commit.</p>
-    </section>
-  );
-}
 
 export default function App() {
   return (
@@ -61,7 +51,7 @@ export default function App() {
             <Route path="/admin/profile" element={<AdminDashboardPage />} />
             <Route path="/admin/students" element={<AdminStudentsPage />} />
             <Route path="/admin/professors" element={<AdminProfessorsPage />} />
-            <Route path="/admin/timetable" element={<ComingSoon title="Timetable Management" />} />
+            <Route path="/admin/timetable" element={<AdminTimetablePage />} />
             <Route path="/admin/announcements" element={<AnnouncementsPage />} />
             <Route path="/admin/feed" element={<FeedPage />} />
           </Route>
