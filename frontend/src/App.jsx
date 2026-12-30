@@ -5,6 +5,7 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import LoginPage from './pages/LoginPage';
 import ProfDashboardPage from './pages/ProfDashboardPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import StudentAttendancePage from './pages/StudentAttendancePage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
 import TimetablePage from './pages/TimetablePage';
 
@@ -30,7 +31,7 @@ export default function App() {
           <Route element={<ProtectedRoute allowedRoles={['student']} />}>
             <Route path="/student/profile" element={<StudentDashboardPage />} />
             <Route path="/student/timetable" element={<TimetablePage title="Student Timetable" />} />
-            <Route path="/student/attendance" element={<ComingSoon title="Attendance & Bunk Advisor" />} />
+            <Route path="/student/attendance" element={<StudentAttendancePage />} />
             <Route path="/student/assignments" element={<ComingSoon title="Assignments" />} />
             <Route path="/student/announcements" element={<ComingSoon title="Official Announcements" />} />
             <Route path="/student/results" element={<ComingSoon title="Examination Results" />} />
