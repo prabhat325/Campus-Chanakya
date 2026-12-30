@@ -5,6 +5,7 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import AssignmentsPage from './pages/AssignmentsPage';
 import ClubsPage from './pages/ClubsPage';
+import FeedPage from './pages/FeedPage';
 import LoginPage from './pages/LoginPage';
 import ProfAttendancePage from './pages/ProfAttendancePage';
 import ProfDashboardPage from './pages/ProfDashboardPage';
@@ -41,7 +42,7 @@ export default function App() {
             <Route path="/student/announcements" element={<AnnouncementsPage />} />
             <Route path="/student/results" element={<ResultsPage />} />
             <Route path="/student/clubs" element={<ClubsPage />} />
-            <Route path="/student/feed" element={<ComingSoon title="Clean Feed" />} />
+            <Route path="/student/feed" element={<FeedPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['professor']} />}>
@@ -51,7 +52,7 @@ export default function App() {
             <Route path="/professor/assignments" element={<AssignmentsPage />} />
             <Route path="/professor/announcements" element={<AnnouncementsPage />} />
             <Route path="/professor/results" element={<ResultsPage />} />
-            <Route path="/professor/feed" element={<ComingSoon title="Clean Feed" />} />
+            <Route path="/professor/feed" element={<FeedPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
@@ -60,7 +61,7 @@ export default function App() {
             <Route path="/admin/professors" element={<ComingSoon title="Faculty Management" />} />
             <Route path="/admin/timetable" element={<ComingSoon title="Timetable Management" />} />
             <Route path="/admin/announcements" element={<AnnouncementsPage />} />
-            <Route path="/admin/feed" element={<ComingSoon title="Feed Moderation" />} />
+            <Route path="/admin/feed" element={<FeedPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />
