@@ -6,6 +6,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.app.api.attendance import router as attendance_router
 from backend.app.api.auth import router as auth_router
 from backend.app.api.timetable import router as timetable_router
 from backend.app.core.config import get_settings
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(timetable_router)
+    app.include_router(attendance_router)
     return app
 
 
