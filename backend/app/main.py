@@ -10,6 +10,7 @@ from backend.app.api.announcements import router as announcements_router
 from backend.app.api.assignments import router as assignments_router
 from backend.app.api.attendance import router as attendance_router
 from backend.app.api.auth import router as auth_router
+from backend.app.api.results import router as results_router
 from backend.app.api.timetable import router as timetable_router
 from backend.app.core.config import get_settings
 from backend.database.schema import init_db
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(attendance_router)
     app.include_router(assignments_router)
     app.include_router(announcements_router)
+    app.include_router(results_router)
     return app
 
 
