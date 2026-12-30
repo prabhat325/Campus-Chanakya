@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import AssignmentsPage from './pages/AssignmentsPage';
+import ClubsPage from './pages/ClubsPage';
 import LoginPage from './pages/LoginPage';
 import ProfAttendancePage from './pages/ProfAttendancePage';
 import ProfDashboardPage from './pages/ProfDashboardPage';
@@ -39,7 +40,7 @@ export default function App() {
             <Route path="/student/assignments" element={<AssignmentsPage />} />
             <Route path="/student/announcements" element={<AnnouncementsPage />} />
             <Route path="/student/results" element={<ResultsPage />} />
-            <Route path="/student/clubs" element={<ComingSoon title="Clubs & Committees" />} />
+            <Route path="/student/clubs" element={<ClubsPage />} />
             <Route path="/student/feed" element={<ComingSoon title="Clean Feed" />} />
           </Route>
 
