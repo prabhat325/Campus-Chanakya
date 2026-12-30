@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import ProfAttendancePage from './pages/ProfAttendancePage';
 import ProfDashboardPage from './pages/ProfDashboardPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import ResultsPage from './pages/ResultsPage';
 import StudentAttendancePage from './pages/StudentAttendancePage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
 import TimetablePage from './pages/TimetablePage';
@@ -37,7 +38,7 @@ export default function App() {
             <Route path="/student/attendance" element={<StudentAttendancePage />} />
             <Route path="/student/assignments" element={<AssignmentsPage />} />
             <Route path="/student/announcements" element={<AnnouncementsPage />} />
-            <Route path="/student/results" element={<ComingSoon title="Examination Results" />} />
+            <Route path="/student/results" element={<ResultsPage />} />
             <Route path="/student/clubs" element={<ComingSoon title="Clubs & Committees" />} />
             <Route path="/student/feed" element={<ComingSoon title="Clean Feed" />} />
           </Route>
@@ -48,7 +49,7 @@ export default function App() {
             <Route path="/professor/attendance" element={<ProfAttendancePage />} />
             <Route path="/professor/assignments" element={<AssignmentsPage />} />
             <Route path="/professor/announcements" element={<AnnouncementsPage />} />
-            <Route path="/professor/results" element={<ComingSoon title="Enter Results" />} />
+            <Route path="/professor/results" element={<ResultsPage />} />
             <Route path="/professor/feed" element={<ComingSoon title="Clean Feed" />} />
           </Route>
 
