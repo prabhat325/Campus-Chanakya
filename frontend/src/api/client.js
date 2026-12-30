@@ -62,10 +62,16 @@ export async function apiRequest(path, options = {}) {
     : await response.text();
 
   if (!response.ok) {
-    const message =
-      typeof data === 'object' && data !== null && data.detail
-        ? data.detail
-        : `Request failed with status ${response.status}`;
+    let message = `Request failed with status ${response.status}`;
+    if (typeof data === 'object' && data !== null && data.detail) {
+      if (Array.isArray(data.detail)) {
+        message = data.detail.map((item) => item.msg || JSON.stringify(item)).join(', ');
+      } else if (typeof data.detail === 'string') {
+        message = data.detail;
+      } else {
+        message = JSON.stringify(data.detail);
+      }
+    }
     throw new Error(message);
   }
 
