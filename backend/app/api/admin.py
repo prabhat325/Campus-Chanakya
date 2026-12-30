@@ -1,0 +1,152 @@
+"""Admin management router: student and professor accounts."""
+
+import sqlite3
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from backend.app.core.database import get_db
+from backend.app.core.security import hash_password, require_role
+from backend.app.schemas.admin import (
+    AdminProfessorCreate,
+    AdminProfessorResponse,
+    AdminStudentCreate,
+    AdminStudentResponse,
+)
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+@router.get("/students", response_model=list[AdminStudentResponse])
+def list_students(
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> list[AdminStudentResponse]:
+    """List all students (admin only)."""
+    rows = db.execute(
+        """
+        SELECT id, reg_no, name, email, must_change_password, branch, semester, batch, created_at
+        FROM students
+        ORDER BY reg_no ASC
+        """
+    ).fetchall()
+    return [
+        AdminStudentResponse(
+            **{**dict(r), "must_change_password": bool(r["must_change_password"])}
+        )
+        for r in rows
+    ]
+
+
+@router.post("/students", response_model=AdminStudentResponse, status_code=status.HTTP_201_CREATED)
+def create_student(
+    payload: AdminStudentCreate,
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> AdminStudentResponse:
+    """Create a student account with Argon2 hashed default password."""
+    try:
+        cursor = db.execute(
+            """
+            INSERT INTO students
+                (reg_no, name, email, password_hash, must_change_password, branch, semester, batch)
+            VALUES (?, ?, ?, ?, 1, ?, ?, ?)
+            """,
+            (
+                payload.reg_no,
+                payload.name,
+                payload.email,
+                hash_password(payload.password),
+                payload.branch,
+                payload.semester,
+                payload.batch,
+            ),
+        )
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Student with this registration number or email already exists.",
+        ) from exc
+
+    row = db.execute(
+        """
+        SELECT id, reg_no, name, email, must_change_password, branch, semester, batch, created_at
+        FROM students WHERE id = ?
+        """,
+        (cursor.lastrowid,),
+    ).fetchone()
+    return AdminStudentResponse(
+        **{**dict(row), "must_change_password": bool(row["must_change_password"])}
+    )
+
+
+@router.delete("/students/{student_id}", status_code=status.HTTP_200_OK)
+def delete_student(
+    student_id: int,
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, str]:
+    """Delete a student account (admin only)."""
+    cursor = db.execute("DELETE FROM students WHERE id = ?", (student_id,))
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+    return {"message": "Student deleted."}
+
+
+@router.get("/professors", response_model=list[AdminProfessorResponse])
+def list_professors(
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> list[AdminProfessorResponse]:
+    """List all professors (admin only)."""
+    rows = db.execute(
+        "SELECT id, emp_id, name, email, department, created_at FROM teachers ORDER BY emp_id ASC"
+    ).fetchall()
+    return [AdminProfessorResponse(**dict(r)) for r in rows]
+
+
+@router.post("/professors", response_model=AdminProfessorResponse, status_code=status.HTTP_201_CREATED)
+def create_professor(
+    payload: AdminProfessorCreate,
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> AdminProfessorResponse:
+    """Create a professor account with Argon2 hashed password."""
+    try:
+        cursor = db.execute(
+            """
+            INSERT INTO teachers (emp_id, name, email, password_hash, department)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                payload.emp_id,
+                payload.name,
+                payload.email,
+                hash_password(payload.password),
+                payload.department,
+            ),
+        )
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Professor with this employee ID or email already exists.",
+        ) from exc
+
+    row = db.execute(
+        "SELECT id, emp_id, name, email, department, created_at FROM teachers WHERE id = ?",
+        (cursor.lastrowid,),
+    ).fetchone()
+    return AdminProfessorResponse(**dict(row))
+
+
+@router.delete("/professors/{prof_id}", status_code=status.HTTP_200_OK)
+def delete_professor(
+    prof_id: int,
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, str]:
+    """Delete a professor account (admin only)."""
+    cursor = db.execute("DELETE FROM teachers WHERE id = ?", (prof_id,))
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Professor not found.")
+    return {"message": "Professor deleted."}
