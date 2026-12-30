@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AssignmentsPage from './pages/AssignmentsPage';
 import LoginPage from './pages/LoginPage';
 import ProfAttendancePage from './pages/ProfAttendancePage';
 import ProfDashboardPage from './pages/ProfDashboardPage';
@@ -33,7 +34,7 @@ export default function App() {
             <Route path="/student/profile" element={<StudentDashboardPage />} />
             <Route path="/student/timetable" element={<TimetablePage title="Student Timetable" />} />
             <Route path="/student/attendance" element={<StudentAttendancePage />} />
-            <Route path="/student/assignments" element={<ComingSoon title="Assignments" />} />
+            <Route path="/student/assignments" element={<AssignmentsPage />} />
             <Route path="/student/announcements" element={<ComingSoon title="Official Announcements" />} />
             <Route path="/student/results" element={<ComingSoon title="Examination Results" />} />
             <Route path="/student/clubs" element={<ComingSoon title="Clubs & Committees" />} />
@@ -44,7 +45,7 @@ export default function App() {
             <Route path="/professor/profile" element={<ProfDashboardPage />} />
             <Route path="/professor/timetable" element={<TimetablePage title="Teaching Timetable" />} />
             <Route path="/professor/attendance" element={<ProfAttendancePage />} />
-            <Route path="/professor/assignments" element={<ComingSoon title="Manage Assignments" />} />
+            <Route path="/professor/assignments" element={<AssignmentsPage />} />
             <Route path="/professor/announcements" element={<ComingSoon title="Announcements" />} />
             <Route path="/professor/results" element={<ComingSoon title="Enter Results" />} />
             <Route path="/professor/feed" element={<ComingSoon title="Clean Feed" />} />
