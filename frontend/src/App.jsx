@@ -3,6 +3,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import LoginPage from './pages/LoginPage';
+import ProfAttendancePage from './pages/ProfAttendancePage';
 import ProfDashboardPage from './pages/ProfDashboardPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import StudentAttendancePage from './pages/StudentAttendancePage';
@@ -42,7 +43,7 @@ export default function App() {
           <Route element={<ProtectedRoute allowedRoles={['professor']} />}>
             <Route path="/professor/profile" element={<ProfDashboardPage />} />
             <Route path="/professor/timetable" element={<TimetablePage title="Teaching Timetable" />} />
-            <Route path="/professor/attendance" element={<ComingSoon title="Mark Attendance" />} />
+            <Route path="/professor/attendance" element={<ProfAttendancePage />} />
             <Route path="/professor/assignments" element={<ComingSoon title="Manage Assignments" />} />
             <Route path="/professor/announcements" element={<ComingSoon title="Announcements" />} />
             <Route path="/professor/results" element={<ComingSoon title="Enter Results" />} />
