@@ -1,0 +1,111 @@
+"""Authentication router: role-based login, password change, and current user."""
+
+import sqlite3
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from backend.app.core.database import get_db
+from backend.app.core.security import (
+    create_access_token,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
+from backend.app.schemas.auth import (
+    ChangePasswordRequest,
+    LoginRequest,
+    TokenResponse,
+    UserProfileResponse,
+)
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+_ROLE_TABLE_MAP = {
+    "student": ("students", "reg_no"),
+    "professor": ("teachers", "emp_id"),
+    "admin": ("admins", "username"),
+}
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(payload: LoginRequest, db: sqlite3.Connection = Depends(get_db)) -> TokenResponse:
+    """Authenticate a student, professor, or admin and return a signed JWT."""
+    table, id_col = _ROLE_TABLE_MAP[payload.role]
+    row = db.execute(
+        f"SELECT * FROM {table} WHERE {id_col} = ? OR email = ?",
+        (payload.identifier, payload.identifier),
+    ).fetchone()
+
+    if row is None or not verify_password(payload.password, row["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials.",
+        )
+
+    must_change = bool(row["must_change_password"]) if payload.role == "student" else False
+    token = create_access_token(
+        subject=str(row["id"]),
+        role=payload.role,
+        extra_claims={"identifier": row[id_col], "name": row["name"]},
+    )
+    return TokenResponse(
+        access_token=token,
+        role=payload.role,
+        name=row["name"],
+        must_change_password=must_change,
+    )
+
+
+@router.post("/change-password", status_code=status.HTTP_200_OK)
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, str]:
+    """Update password for the authenticated user and clear must_change_password."""
+    role = current_user["role"]
+    table, _ = _ROLE_TABLE_MAP[role]
+    user_id = int(current_user["sub"])
+
+    row = db.execute(f"SELECT password_hash FROM {table} WHERE id = ?", (user_id,)).fetchone()
+    if row is None or not verify_password(payload.current_password, row["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+
+    new_hash = hash_password(payload.new_password)
+    if role == "student":
+        db.execute(
+            "UPDATE students SET password_hash = ?, must_change_password = 0 WHERE id = ?",
+            (new_hash, user_id),
+        )
+    else:
+        db.execute(f"UPDATE {table} SET password_hash = ? WHERE id = ?", (new_hash, user_id))
+
+    return {"message": "Password updated successfully."}
+
+
+@router.get("/me", response_model=UserProfileResponse)
+def get_me(
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+) -> UserProfileResponse:
+    """Return the authenticated user's profile."""
+    role = current_user["role"]
+    table, id_col = _ROLE_TABLE_MAP[role]
+    user_id = int(current_user["sub"])
+
+    row = db.execute(f"SELECT * FROM {table} WHERE id = ?", (user_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+
+    return UserProfileResponse(
+        id=row["id"],
+        identifier=row[id_col],
+        name=row["name"],
+        email=row["email"],
+        role=role,
+        must_change_password=bool(row["must_change_password"]) if role == "student" else False,
+    )
