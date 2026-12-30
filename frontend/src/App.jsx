@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminProfessorsPage from './pages/AdminProfessorsPage';
+import AdminStudentsPage from './pages/AdminStudentsPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import AssignmentsPage from './pages/AssignmentsPage';
 import ClubsPage from './pages/ClubsPage';
@@ -57,8 +59,8 @@ export default function App() {
 
           <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
             <Route path="/admin/profile" element={<AdminDashboardPage />} />
-            <Route path="/admin/students" element={<ComingSoon title="Student Management" />} />
-            <Route path="/admin/professors" element={<ComingSoon title="Faculty Management" />} />
+            <Route path="/admin/students" element={<AdminStudentsPage />} />
+            <Route path="/admin/professors" element={<AdminProfessorsPage />} />
             <Route path="/admin/timetable" element={<ComingSoon title="Timetable Management" />} />
             <Route path="/admin/announcements" element={<AnnouncementsPage />} />
             <Route path="/admin/feed" element={<FeedPage />} />
