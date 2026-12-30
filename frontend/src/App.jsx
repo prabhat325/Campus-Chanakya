@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AnnouncementsPage from './pages/AnnouncementsPage';
 import AssignmentsPage from './pages/AssignmentsPage';
 import LoginPage from './pages/LoginPage';
 import ProfAttendancePage from './pages/ProfAttendancePage';
@@ -35,7 +36,7 @@ export default function App() {
             <Route path="/student/timetable" element={<TimetablePage title="Student Timetable" />} />
             <Route path="/student/attendance" element={<StudentAttendancePage />} />
             <Route path="/student/assignments" element={<AssignmentsPage />} />
-            <Route path="/student/announcements" element={<ComingSoon title="Official Announcements" />} />
+            <Route path="/student/announcements" element={<AnnouncementsPage />} />
             <Route path="/student/results" element={<ComingSoon title="Examination Results" />} />
             <Route path="/student/clubs" element={<ComingSoon title="Clubs & Committees" />} />
             <Route path="/student/feed" element={<ComingSoon title="Clean Feed" />} />
@@ -46,7 +47,7 @@ export default function App() {
             <Route path="/professor/timetable" element={<TimetablePage title="Teaching Timetable" />} />
             <Route path="/professor/attendance" element={<ProfAttendancePage />} />
             <Route path="/professor/assignments" element={<AssignmentsPage />} />
-            <Route path="/professor/announcements" element={<ComingSoon title="Announcements" />} />
+            <Route path="/professor/announcements" element={<AnnouncementsPage />} />
             <Route path="/professor/results" element={<ComingSoon title="Enter Results" />} />
             <Route path="/professor/feed" element={<ComingSoon title="Clean Feed" />} />
           </Route>
@@ -56,7 +57,7 @@ export default function App() {
             <Route path="/admin/students" element={<ComingSoon title="Student Management" />} />
             <Route path="/admin/professors" element={<ComingSoon title="Faculty Management" />} />
             <Route path="/admin/timetable" element={<ComingSoon title="Timetable Management" />} />
-            <Route path="/admin/announcements" element={<ComingSoon title="Notice Management" />} />
+            <Route path="/admin/announcements" element={<AnnouncementsPage />} />
             <Route path="/admin/feed" element={<ComingSoon title="Feed Moderation" />} />
           </Route>
 
