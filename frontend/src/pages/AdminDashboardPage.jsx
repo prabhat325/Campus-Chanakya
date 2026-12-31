@@ -83,53 +83,56 @@ export default function AdminDashboardPage() {
       </div>
 
       <section className="section-card">
-        <h2 className="section-heading">Login &amp; Password Support Queue ({supportQueue.length})</h2>
-        {supportFeedback && (
-          <p className="item-meta" style={{ color: 'var(--primary)', marginBottom: '10px' }}>
-            {supportFeedback}
-          </p>
-        )}
-        {supportQueue.length === 0 ? (
-          <p className="item-meta">No login or password recovery requests yet.</p>
-        ) : (
-          supportQueue.map((req) => (
-            <div key={req.id} className="assignment-row">
-              <div>
-                <div className="item-title">
-                  {req.identifier_or_email} •{' '}
-                  <span style={{ fontSize: '0.8rem', color: 'var(--gold)' }}>
-                    {req.request_type === 'forgot_id' ? 'Forgot ID' : 'Password Reset'}
-                  </span>
-                </div>
-                <div className="item-meta">
-                  {req.message || 'No additional note'} • Status: {req.status.toUpperCase()}
-                </div>
-              </div>
-              {req.status === 'pending' ? (
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="royal-btn"
-                    style={{ padding: '6px 12px', fontSize: '0.78rem' }}
-                    onClick={() => handleResolve(req.id, true)}
-                  >
-                    Reset Password &amp; Resolve
-                  </button>
-                  <button
-                    type="button"
-                    className="status-pill status-open"
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => handleResolve(req.id, false)}
-                  >
-                    Mark Resolved
-                  </button>
-                </div>
-              ) : (
-                <span className="status-pill status-open">Resolved</span>
+        {(() => {
+          const pendingSupport = supportQueue.filter((req) => req.status === 'pending');
+          return (
+            <>
+              <h2 className="section-heading">Login &amp; Password Support Queue ({pendingSupport.length})</h2>
+              {supportFeedback && (
+                <p className="item-meta" style={{ color: 'var(--primary)', marginBottom: '10px' }}>
+                  {supportFeedback}
+                </p>
               )}
-            </div>
-          ))
-        )}
+              {pendingSupport.length === 0 ? (
+                <p className="item-meta">No pending login or password recovery requests.</p>
+              ) : (
+                pendingSupport.map((req) => (
+                  <div key={req.id} className="assignment-row">
+                    <div>
+                      <div className="item-title">
+                        {req.identifier_or_email} •{' '}
+                        <span style={{ fontSize: '0.8rem', color: 'var(--gold)' }}>
+                          {req.request_type === 'forgot_id' ? 'Forgot ID' : 'Password Reset'}
+                        </span>
+                      </div>
+                      <div className="item-meta">
+                        {req.message || 'No additional note'} • Status: {req.status.toUpperCase()}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="royal-btn"
+                        style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                        onClick={() => handleResolve(req.id, true)}
+                      >
+                        Reset Password &amp; Resolve
+                      </button>
+                      <button
+                        type="button"
+                        className="status-pill status-open"
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => handleResolve(req.id, false)}
+                      >
+                        Mark Resolved
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </>
+          );
+        })()}
       </section>
     </div>
   );

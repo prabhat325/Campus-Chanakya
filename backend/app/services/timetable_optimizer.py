@@ -59,13 +59,13 @@ def optimize_timetable(
     unavailable_slots: set[tuple[int, str, str]] | None = None,
     generations: int = 80,
     population_size: int = 30,
-    seed: int = 42,
+    seed: int | None = None,
 ) -> dict[str, Any]:
     """Generate a clash-free draft timetable using a Genetic Algorithm."""
     if not courses or not rooms:
         return {"draft": [], "clashes": 0, "generations_run": 0}
 
-    rng = random.Random(seed)
+    rng = random.Random(seed) if seed is not None else random.Random()
     lecture_rooms = [r for r in rooms if r.get("room_type", "lecture") == "lecture"] or rooms
     lab_rooms = [r for r in rooms if r.get("room_type") == "lab"] or rooms
 

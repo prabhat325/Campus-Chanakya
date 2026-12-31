@@ -154,11 +154,15 @@ export default function FeedPage() {
         <aside className="section-card">
           {isAdmin && (
             <div style={{ marginBottom: '22px' }}>
-              <h2 className="section-heading">Moderation Review Queue ({modQueue.length})</h2>
-              {modQueue.length === 0 ? (
-                <p className="item-meta">No flagged posts in the queue.</p>
-              ) : (
-                modQueue.map((item) => (
+              {(() => {
+                const pendingMod = modQueue.filter((item) => item.admin_decision === 'pending');
+                return (
+                  <>
+                    <h2 className="section-heading">Moderation Review Queue ({pendingMod.length})</h2>
+                    {pendingMod.length === 0 ? (
+                      <p className="item-meta">No pending flagged posts in the queue.</p>
+                    ) : (
+                      pendingMod.map((item) => (
                   <div key={item.id} className="notice-item">
                     <div className="notice-tag">
                       {item.admin_decision.toUpperCase()} • {Math.round(item.confidence * 100)}%
@@ -193,6 +197,9 @@ export default function FeedPage() {
                   </div>
                 ))
               )}
+                  </>
+                );
+              })()}
             </div>
           )}
 

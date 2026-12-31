@@ -174,7 +174,7 @@ export default function AdminTimetablePage() {
 
         <aside className="section-card">
           <div style={{ marginBottom: '22px' }}>
-            <h2 className="section-heading">AI Timetable Optimiser (F7)</h2>
+            <h2 className="section-heading">AI Timetable Optimiser</h2>
             <p className="item-meta" style={{ marginBottom: '10px' }}>
               Generate a clash-free draft schedule using the Genetic Algorithm, then review and approve.
             </p>
