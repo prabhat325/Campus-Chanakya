@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { apiRequest } from '../api/client';
+import { apiRequest, getStoredToken } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
 
 export default function AssignmentsPage() {
   const { user } = useAuth();
@@ -21,6 +23,7 @@ export default function AssignmentsPage() {
   // Student submit state
   const [activeSubmitId, setActiveSubmitId] = useState(null);
   const [submitNote, setSubmitNote] = useState('');
+  const [submitFile, setSubmitFile] = useState(null);
   const [submitLoading, setSubmitLoading] = useState(false);
 
   // Professor submissions viewer state
@@ -59,14 +62,22 @@ export default function AssignmentsPage() {
   }, [assignments, filter]);
 
   const handleSubmitSolution = async (assignmentId) => {
-    if (!submitNote.trim()) return;
+    if (!submitFile && !submitNote.trim()) return;
     setSubmitLoading(true);
     try {
+      const formData = new FormData();
+      if (submitNote.trim()) {
+        formData.append('submission_note', submitNote.trim());
+      }
+      if (submitFile) {
+        formData.append('file', submitFile);
+      }
       await apiRequest(`/assignments/${assignmentId}/submit`, {
         method: 'POST',
-        body: JSON.stringify({ submission_note: submitNote.trim() }),
+        body: formData,
       });
       setSubmitNote('');
+      setSubmitFile(null);
       setActiveSubmitId(null);
       loadAssignments();
     } catch {
@@ -74,6 +85,22 @@ export default function AssignmentsPage() {
     } finally {
       setSubmitLoading(false);
     }
+  };
+
+  const handleDownloadSubmission = async (assignmentId, submissionId, fileName) => {
+    const token = getStoredToken();
+    const res = await fetch(
+      `${API_BASE}/assignments/${assignmentId}/submissions/${submissionId}/download`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    );
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName || 'submission.pdf';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleViewSubmissions = async (assignmentId) => {
@@ -241,32 +268,42 @@ export default function AssignmentsPage() {
                         border: '1px solid var(--border)',
                         borderRadius: '6px',
                         display: 'flex',
+                        flexDirection: 'column',
                         gap: '8px',
-                        flexWrap: 'wrap',
                       }}
                     >
-                      <input
-                        type="text"
-                        placeholder="Paste GitHub/Drive link or solution summary..."
-                        value={submitNote}
-                        onChange={(e) => setSubmitNote(e.target.value)}
-                        style={{
-                          flex: 1,
-                          minWidth: '220px',
-                          padding: '6px 10px',
-                          borderRadius: '4px',
-                          border: '1px solid var(--border)',
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="royal-btn"
-                        style={{ padding: '6px 14px', fontSize: '0.8rem' }}
-                        disabled={submitLoading}
-                        onClick={() => handleSubmitSolution(item.id)}
-                      >
-                        {submitLoading ? 'Submitting...' : 'Confirm Submit'}
-                      </button>
+                      <label className="item-meta" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span>Choose file from computer (PDF, DOCX, ZIP, TXT, PY, IPYNB)</span>
+                        <input
+                          type="file"
+                          accept=".pdf,.doc,.docx,.zip,.txt,.py,.ipynb,.md"
+                          onChange={(e) => setSubmitFile(e.target.files?.[0] || null)}
+                        />
+                      </label>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <input
+                          type="text"
+                          placeholder="Optional note or link..."
+                          value={submitNote}
+                          onChange={(e) => setSubmitNote(e.target.value)}
+                          style={{
+                            flex: 1,
+                            minWidth: '220px',
+                            padding: '6px 10px',
+                            borderRadius: '4px',
+                            border: '1px solid var(--border)',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="royal-btn"
+                          style={{ padding: '6px 14px', fontSize: '0.8rem' }}
+                          disabled={submitLoading || (!submitFile && !submitNote.trim())}
+                          onClick={() => handleSubmitSolution(item.id)}
+                        >
+                          {submitLoading ? 'Submitting...' : 'Confirm Submit'}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -284,11 +321,34 @@ export default function AssignmentsPage() {
                         <p className="item-meta">No student submissions yet.</p>
                       ) : (
                         submissionsList.map((sub) => (
-                          <div key={sub.id} className="item-meta" style={{ marginBottom: '4px' }}>
-                            <strong>{sub.reg_no}</strong> ({sub.student_name}) — {sub.file_path} •{' '}
-                            <span style={{ color: sub.is_late ? 'var(--decree)' : 'var(--public-notice)' }}>
-                              {sub.is_late ? 'Late' : 'On Time'}
+                          <div
+                            key={sub.id}
+                            className="item-meta"
+                            style={{
+                              marginBottom: '6px',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '8px',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <span>
+                              <strong>{sub.reg_no}</strong> ({sub.student_name}) — {sub.file_path} •{' '}
+                              <span style={{ color: sub.is_late ? 'var(--decree)' : 'var(--public-notice)' }}>
+                                {sub.is_late ? 'Late' : 'On Time'}
+                              </span>
                             </span>
+                            {sub.file_path && !sub.file_path.startsWith('http') && (
+                              <button
+                                type="button"
+                                className="status-pill status-open"
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => handleDownloadSubmission(item.id, sub.id, sub.file_path)}
+                              >
+                                Download File
+                              </button>
+                            )}
                           </div>
                         ))
                       )}
