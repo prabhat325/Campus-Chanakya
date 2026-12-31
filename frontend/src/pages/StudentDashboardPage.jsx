@@ -3,52 +3,14 @@ import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
 
-const SAMPLE_ASSIGNMENTS = [
-  {
-    id: 1,
-    day: '18',
-    month: 'JAN',
-    title: 'Advanced Neural Networks - Research Paper',
-    meta: 'Artificial Intelligence • Dr. Kautilya Sharma',
-    status: '2 DAYS LEFT',
-    urgent: true,
-  },
-  {
-    id: 2,
-    day: '21',
-    month: 'JAN',
-    title: 'Database Sharding Logic - Lab 04',
-    meta: 'System Design • Dr. Aryabhata Verma',
-    status: 'OPEN',
-    urgent: false,
-  },
-];
-
-const SAMPLE_NOTICES = [
-  {
-    id: 1,
-    tag: 'EXAMS',
-    title: 'Mid-Semester Examination Schedule released.',
-    time: 'Posted 2 hours ago',
-  },
-  {
-    id: 2,
-    tag: 'PLACEMENT',
-    title: 'Pre-Placement Talk: Google Cloud Architecture Team',
-    time: 'Posted Yesterday',
-  },
-  {
-    id: 3,
-    tag: 'CAMPUS',
-    title: 'Code Crafters Annual Hackathon registration is now open.',
-    time: 'Posted 3 days ago',
-  },
-];
-
 export default function StudentDashboardPage() {
   const { user } = useAuth();
   const [slots, setSlots] = useState([]);
   const [prediction, setPrediction] = useState(null);
+  const [resultsSummary, setResultsSummary] = useState(null);
+  const [attendanceSummary, setAttendanceSummary] = useState(null);
+  const [assignments, setAssignments] = useState([]);
+  const [notices, setNotices] = useState([]);
   const [simAttendance, setSimAttendance] = useState(85);
   const [simInternals, setSimInternals] = useState(30);
   const [simResult, setSimResult] = useState(null);
@@ -61,6 +23,18 @@ export default function StudentDashboardPage() {
     apiRequest('/student/prediction')
       .then((data) => setPrediction(data))
       .catch(() => setPrediction(null));
+    apiRequest('/results/me')
+      .then((data) => setResultsSummary(data))
+      .catch(() => setResultsSummary(null));
+    apiRequest('/attendance/me?target_pct=75')
+      .then((data) => setAttendanceSummary(data?.overall || null))
+      .catch(() => setAttendanceSummary(null));
+    apiRequest('/assignments')
+      .then((data) => setAssignments(Array.isArray(data) ? data : []))
+      .catch(() => setAssignments([]));
+    apiRequest('/announcements')
+      .then((data) => setNotices(Array.isArray(data) ? data.slice(0, 4) : []))
+      .catch(() => setNotices([]));
   }, []);
 
   const handleSimulate = async () => {
@@ -82,6 +56,8 @@ export default function StudentDashboardPage() {
     }
   };
 
+  const pendingCount = assignments.filter((a) => !a.my_submitted).length;
+
   return (
     <div>
       <header className="dashboard-header">
@@ -96,19 +72,27 @@ export default function StudentDashboardPage() {
       <section className="kpi-grid" aria-label="Academic summary">
         <div className="kpi-card">
           <div className="kpi-label">Cumulative Performance Index</div>
-          <div className="kpi-value">8.92</div>
+          <div className="kpi-value">
+            {resultsSummary ? resultsSummary.cgpa.toFixed(2) : '—'}
+          </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Attendance</div>
-          <div className="kpi-value">94%</div>
+          <div className="kpi-value">
+            {attendanceSummary ? `${Math.round(attendanceSummary.percentage)}%` : '—'}
+          </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Attendance Status</div>
-          <div className="kpi-value">24 / 28</div>
+          <div className="kpi-value">
+            {attendanceSummary
+              ? `${attendanceSummary.present} / ${attendanceSummary.total}`
+              : '—'}
+          </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Pending Assignments</div>
-          <div className="kpi-value">#{SAMPLE_ASSIGNMENTS.length}</div>
+          <div className="kpi-value">#{pendingCount}</div>
         </div>
       </section>
 
@@ -116,23 +100,46 @@ export default function StudentDashboardPage() {
         <div className="dashboard-left-col">
           <section className="section-card">
             <h2 className="section-heading">Recent Assignments</h2>
-            {SAMPLE_ASSIGNMENTS.map((item) => (
-              <div key={item.id} className="assignment-row">
-                <div className="assignment-left">
-                  <div className="date-badge">
-                    {item.day}
-                    <small>{item.month}</small>
+            {assignments.length === 0 ? (
+              <p className="item-meta">No assignments posted yet.</p>
+            ) : (
+              assignments.slice(0, 4).map((item) => {
+                const due = new Date(`${item.due_date}T00:00:00`);
+                const day = Number.isNaN(due.getTime()) ? '--' : String(due.getDate()).padStart(2, '0');
+                const month = Number.isNaN(due.getTime())
+                  ? ''
+                  : due.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+                const isOverdue = !item.my_submitted && item.due_date < new Date().toISOString().slice(0, 10);
+                return (
+                  <div key={item.id} className="assignment-row">
+                    <div className="assignment-left">
+                      <div className="date-badge">
+                        {day}
+                        <small>{month}</small>
+                      </div>
+                      <div>
+                        <div className="item-title">{item.title}</div>
+                        <div className="item-meta">
+                          {item.subject_code}
+                          {item.teacher_name ? ` • ${item.teacher_name}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`status-pill ${
+                        item.my_submitted
+                          ? 'status-open'
+                          : isOverdue
+                            ? 'status-urgent'
+                            : 'status-open'
+                      }`}
+                    >
+                      {item.my_submitted ? 'SUBMITTED' : isOverdue ? 'OVERDUE' : 'OPEN'}
+                    </span>
                   </div>
-                  <div>
-                    <div className="item-title">{item.title}</div>
-                    <div className="item-meta">{item.meta}</div>
-                  </div>
-                </div>
-                <span className={`status-pill ${item.urgent ? 'status-urgent' : 'status-open'}`}>
-                  {item.status}
-                </span>
-              </div>
-            ))}
+                );
+              })
+            )}
           </section>
 
           <section className="section-card">
@@ -243,13 +250,17 @@ export default function StudentDashboardPage() {
 
         <aside className="section-card">
           <h2 className="section-heading">Official Announcements</h2>
-          {SAMPLE_NOTICES.map((notice) => (
-            <div key={notice.id} className="notice-item">
-              <div className="notice-tag">{notice.tag}</div>
-              <div className="item-title">{notice.title}</div>
-              <div className="item-meta">{notice.time}</div>
-            </div>
-          ))}
+          {notices.length === 0 ? (
+            <p className="item-meta">No announcements posted yet.</p>
+          ) : (
+            notices.map((notice) => (
+              <div key={notice.id} className="notice-item">
+                <div className="notice-tag">{notice.category}</div>
+                <div className="item-title">{notice.title}</div>
+                <div className="item-meta">Issued by {notice.posted_by}</div>
+              </div>
+            ))
+          )}
         </aside>
       </div>
     </div>

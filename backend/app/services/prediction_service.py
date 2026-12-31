@@ -150,18 +150,20 @@ def predict_student_sgpa(db: sqlite3.Connection, student_id: int) -> dict[str, A
         pred_val = round(float(max(0.0, min(10.0, model.predict(df[cols])[0]))), 2)
         factors = explain_prediction(model, df, cols, top_k=3)
     else:
-        # Deterministic fallback if model artifact is missing (weights sum to 1.0)
+        # Deterministic fallback if model artifact is missing (blends prior GPA + internal marks)
         model_name = "rule_fallback"
-        model_version = "1.0.1"
+        model_version = "1.0.2"
+        internals_gpa = (raw["internal_marks_avg"] / 40.0) * 10.0
         pred_val = round(
             max(
                 3.0,
                 min(
                     10.0,
-                    0.65 * raw["prev_sgpa"]
-                    + 0.35 * raw["prev_cgpa"]
+                    0.35 * raw["prev_sgpa"]
+                    + 0.20 * raw["prev_cgpa"]
+                    + 0.45 * internals_gpa
                     + 0.02 * (raw["attendance_pct"] - 75.0)
-                    + 0.05 * (raw["internal_marks_avg"] - 24.0),
+                    + 0.5 * (raw["assignment_on_time_rate"] - 0.75),
                 ),
             ),
             2,
@@ -239,16 +241,18 @@ def simulate_student_sgpa(
         factors = explain_prediction(model, df, cols, top_k=3)
     else:
         model_name = "rule_fallback"
-        model_version = "1.0.1"
+        model_version = "1.0.2"
+        internals_gpa = (sim_raw["internal_marks_avg"] / 40.0) * 10.0
         pred_val = round(
             max(
                 3.0,
                 min(
                     10.0,
-                    0.65 * sim_raw["prev_sgpa"]
-                    + 0.35 * sim_raw["prev_cgpa"]
+                    0.35 * sim_raw["prev_sgpa"]
+                    + 0.20 * sim_raw["prev_cgpa"]
+                    + 0.45 * internals_gpa
                     + 0.02 * (sim_raw["attendance_pct"] - 75.0)
-                    + 0.05 * (sim_raw["internal_marks_avg"] - 24.0),
+                    + 0.5 * (sim_raw["assignment_on_time_rate"] - 0.75),
                 ),
             ),
             2,
