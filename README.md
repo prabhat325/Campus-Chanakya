@@ -1,6 +1,10 @@
 # 🎓 Campus Chanakya
 ### Intelligent Campus Management System | Machine Learning • Deep Learning • GenAI
 
+[![Campus Chanakya CI](https://github.com/prabhat325/Campus-Chanakya/actions/workflows/ci.yml/badge.svg)](https://github.com/prabhat325/Campus-Chanakya/actions/workflows/ci.yml)
+
+> **Model Benchmarks & Guardrails:** See [docs/MODEL_CARDS.md](docs/MODEL_CARDS.md) for observed evaluation metrics across SGPA regression, Academic Risk, Notice Classification, and Community Moderation.
+
 Campus Chanakya is an intelligent, AI-powered campus management platform designed to bring academic management, student engagement, campus communication and personalized learning into a unified ecosystem.
 
 The platform integrates **Machine Learning, Deep Learning, Natural Language Processing and Generative AI** to move beyond traditional college ERP systems by providing predictive academic insights, intelligent automation, personalized recommendations and data-driven decision-making.
