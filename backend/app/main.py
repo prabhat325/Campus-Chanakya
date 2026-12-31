@@ -29,7 +29,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Initialize SQLite schema on startup (and optionally seed demo data)."""
     init_db()
     if os.getenv("AUTO_SEED_DEMO", "").lower() == "true":
-        seed_database(include_demo_data=True)
+        seed_database(include_demo_data=True, force_password_change=False)
     yield
 
 

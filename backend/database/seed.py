@@ -91,7 +91,10 @@ _DEPT_SUBJECTS: dict[str, list[tuple[str, str, str, str]]] = {
 }
 
 
-def seed_database(include_demo_data: bool = False) -> None:
+def seed_database(
+    include_demo_data: bool = False,
+    force_password_change: bool = True,
+) -> None:
     """Populate baseline accounts (and 50 students/50 teachers/6-dept data when include_demo_data=True)."""
     init_db()
 
@@ -131,14 +134,15 @@ def seed_database(include_demo_data: bool = False) -> None:
             ("2024CSE001", "Aarav Mishra", "aarav@campuschanakya.edu", "CSE", 4, "A", '["AI/ML", "Coding Club"]'),
             ("2024CSE002", "Diya Nair", "diya@campuschanakya.edu", "CSE", 4, "A", '["Robotics", "Debate"]'),
         ]
+        must_change_flag = 1 if force_password_change else 0
         for reg_no, name, email, branch, sem, batch, interests in baseline_students:
             conn.execute(
                 """
                 INSERT OR IGNORE INTO students
                     (reg_no, name, email, password_hash, must_change_password, branch, semester, batch, interests)
-                VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (reg_no, name, email, stu_hash, branch, sem, batch, interests),
+                (reg_no, name, email, stu_hash, must_change_flag, branch, sem, batch, interests),
             )
 
         prof1 = conn.execute("SELECT id FROM teachers WHERE emp_id = 'PROF001'").fetchone()["id"]
@@ -186,9 +190,9 @@ def seed_database(include_demo_data: bool = False) -> None:
                 """
                 INSERT OR IGNORE INTO students
                     (reg_no, name, email, password_hash, must_change_password, branch, semester, batch, interests)
-                VALUES (?, ?, ?, ?, 1, ?, 4, 'A', ?)
+                VALUES (?, ?, ?, ?, ?, ?, 4, 'A', ?)
                 """,
-                (reg_no, f"{fname} {lname}", f"{reg_no.lower()}@campuschanakya.edu", stu_hash, dept, interests),
+                (reg_no, f"{fname} {lname}", f"{reg_no.lower()}@campuschanakya.edu", stu_hash, must_change_flag, dept, interests),
             )
 
         # Map teachers by department

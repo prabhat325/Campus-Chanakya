@@ -154,12 +154,9 @@ export default function StudentDashboardPage() {
                   <span className="kpi-value" style={{ fontSize: '1.6rem' }}>
                     {prediction.predicted_sgpa}
                   </span>
-                  <span className="status-pill status-open">
-                    {prediction.model_name} v{prediction.model_version}
-                  </span>
                 </div>
                 <p className="item-meta" style={{ marginBottom: '10px' }}>
-                  {prediction.message}
+                  Advisory forecast &amp; top contributing factors (SGPA points vs. average baseline):
                 </p>
                 {prediction.factors?.map((f) => (
                   <div key={f.feature} className="assignment-row" style={{ padding: '8px 0' }}>
@@ -168,7 +165,7 @@ export default function StudentDashboardPage() {
                       <div className="item-meta">Current value: {f.value}</div>
                     </div>
                     <span className={`status-pill ${f.direction === 'positive' ? 'status-open' : 'status-urgent'}`}>
-                      {f.impact >= 0 ? `+${f.impact}` : f.impact}
+                      {f.impact >= 0 ? `+${f.impact}` : f.impact} SGPA
                     </span>
                   </div>
                 ))}
