@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
+import AssignmentPdfModal from '../components/AssignmentPdfModal';
 import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
 
@@ -15,6 +16,7 @@ export default function StudentDashboardPage() {
   const [simInternals, setSimInternals] = useState(30);
   const [simResult, setSimResult] = useState(null);
   const [simLoading, setSimLoading] = useState(false);
+  const [activePdfAssignment, setActivePdfAssignment] = useState(null);
 
   useEffect(() => {
     apiRequest('/timetable')
@@ -111,7 +113,13 @@ export default function StudentDashboardPage() {
                   : due.toLocaleString('en-US', { month: 'short' }).toUpperCase();
                 const isOverdue = !item.my_submitted && item.due_date < new Date().toISOString().slice(0, 10);
                 return (
-                  <div key={item.id} className="assignment-row">
+                  <div
+                    key={item.id}
+                    className="assignment-row"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setActivePdfAssignment(item)}
+                    title="Click to open 5-question assignment PDF"
+                  >
                     <div className="assignment-left">
                       <div className="date-badge">
                         {day}
@@ -125,7 +133,12 @@ export default function StudentDashboardPage() {
                         </div>
                       </div>
                     </div>
-                    <span
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePdfAssignment(item);
+                      }}
                       className={`status-pill ${
                         item.my_submitted
                           ? 'status-open'
@@ -133,9 +146,10 @@ export default function StudentDashboardPage() {
                             ? 'status-urgent'
                             : 'status-open'
                       }`}
+                      style={{ cursor: 'pointer' }}
                     >
                       {item.my_submitted ? 'SUBMITTED' : isOverdue ? 'OVERDUE' : 'OPEN'}
-                    </span>
+                    </button>
                   </div>
                 );
               })
@@ -260,6 +274,11 @@ export default function StudentDashboardPage() {
           )}
         </aside>
       </div>
+
+      <AssignmentPdfModal
+        assignment={activePdfAssignment}
+        onClose={() => setActivePdfAssignment(null)}
+      />
     </div>
   );
 }

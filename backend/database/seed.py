@@ -5,6 +5,7 @@ import os
 
 from backend.app.core.database import db_session
 from backend.app.core.security import hash_password
+from backend.app.services.assignment_questions import get_subject_questions
 from backend.database.schema import init_db
 
 _DEPARTMENTS = ["CSE", "ECE", "EE", "ME", "CE", "MNC"]
@@ -262,24 +263,38 @@ def seed_database(
                         )
 
         if conn.execute("SELECT COUNT(*) FROM assignments").fetchone()[0] == 0:
+            due_dates = [
+                "2027-01-12",
+                "2026-12-22",
+                "2027-01-16",
+                "2027-01-20",
+                "2027-01-24",
+                "2027-01-28",
+            ]
             for dept, subjects in _DEPT_SUBJECTS.items():
-                t_id = (teachers_by_dept[dept] or [prof1])[0]
-                code, sname, _, _ = subjects[0]
-                conn.execute(
-                    """
-                    INSERT INTO assignments (title, description, subject_code, branch, semester, due_date, teacher_id)
-                    VALUES (?, ?, ?, ?, 4, '2027-01-15', ?)
-                    """,
-                    (f"{sname} — Lab & Problem Set 1", f"Core analytical problems for {code}.", code, dept, t_id),
-                )
-                code2, sname2, _, _ = subjects[1]
-                conn.execute(
-                    """
-                    INSERT INTO assignments (title, description, subject_code, branch, semester, due_date, teacher_id)
-                    VALUES (?, ?, ?, ?, 4, '2026-12-22', ?)
-                    """,
-                    (f"{sname2} — Mid-Term Report", f"Submit technical report for {code2}.", code2, dept, t_id),
-                )
+                dept_teachers = teachers_by_dept[dept] or [prof1]
+                for sub_idx, (code, sname, slot_type, _) in enumerate(subjects):
+                    t_id = dept_teachers[sub_idx % len(dept_teachers)]
+                    due = due_dates[sub_idx % len(due_dates)]
+                    if slot_type == "lab":
+                        title = f"{sname} — Practical Problem Set"
+                        desc = f"Complete all 5 lab & implementation exercises for {code} ({sname})."
+                    elif sub_idx == 1:
+                        title = f"{sname} — Mid-Term Analytical Assignment"
+                        desc = f"Solve all 5 analytical questions and submit your PDF report for {code}."
+                    else:
+                        title = f"{sname} — Problem Set {sub_idx + 1}"
+                        desc = f"Answer all 5 core coursework questions for {code} ({sname})."
+                    questions = get_subject_questions(code)
+                    conn.execute(
+                        """
+                        INSERT INTO assignments (
+                            title, description, subject_code, branch, semester, due_date, questions_json, teacher_id
+                        )
+                        VALUES (?, ?, ?, ?, 4, ?, ?, ?)
+                        """,
+                        (title, desc, code, dept, due, json.dumps(questions), t_id),
+                    )
 
         if conn.execute("SELECT COUNT(*) FROM results").fetchone()[0] == 0:
             for s_idx, stu in enumerate(all_students):

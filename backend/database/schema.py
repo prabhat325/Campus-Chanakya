@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS assignments (
     branch TEXT NOT NULL,
     semester INTEGER NOT NULL,
     due_date TEXT NOT NULL,
+    questions_json TEXT NOT NULL DEFAULT '[]',
     file_path TEXT,
     teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -190,10 +191,19 @@ CREATE TABLE IF NOT EXISTS support_requests (
 """
 
 
+def _ensure_migrations(conn: sqlite3.Connection) -> None:
+    """Apply lightweight idempotent column migrations for existing SQLite databases."""
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(assignments)").fetchall()}
+    if "questions_json" not in cols:
+        conn.execute("ALTER TABLE assignments ADD COLUMN questions_json TEXT NOT NULL DEFAULT '[]'")
+
+
 def init_db(conn: sqlite3.Connection | None = None) -> None:
     """Initialize core tables in SQLite."""
     if conn is not None:
         conn.executescript(CORE_SCHEMA_SQL)
+        _ensure_migrations(conn)
         return
     with db_session() as session:
         session.executescript(CORE_SCHEMA_SQL)
+        _ensure_migrations(session)

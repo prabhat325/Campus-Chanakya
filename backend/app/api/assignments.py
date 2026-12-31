@@ -1,13 +1,14 @@
 """Assignments router: list, create, and AI-assisted study helper with fallback."""
 
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 import sqlite3
 from typing import Any
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from backend.app.core.config import get_settings
 from backend.app.core.database import get_db
@@ -19,6 +20,8 @@ from backend.app.schemas.assignments import (
     AssignmentResponse,
     SubmissionResponse,
 )
+from backend.app.services.assignment_questions import get_subject_questions
+from backend.app.services.pdf_generator import build_default_questions, generate_assignment_pdf
 
 _ALLOWED_SUBMISSION_EXTS = {".pdf", ".doc", ".docx", ".zip", ".txt", ".py", ".ipynb", ".md"}
 
@@ -78,10 +81,13 @@ def create_assignment(
 ) -> AssignmentResponse:
     """Create a new assignment (professor only)."""
     prof_id = int(current_user["sub"])
+    questions = get_subject_questions(payload.subject_code) or build_default_questions(
+        payload.title, payload.subject_code, payload.description
+    )
     cursor = db.execute(
         """
-        INSERT INTO assignments (title, description, subject_code, branch, semester, due_date, teacher_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO assignments (title, description, subject_code, branch, semester, due_date, questions_json, teacher_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             payload.title,
@@ -90,6 +96,7 @@ def create_assignment(
             payload.branch,
             payload.semester,
             payload.due_date,
+            json.dumps(questions),
             prof_id,
         ),
     )
@@ -103,6 +110,59 @@ def create_assignment(
         (cursor.lastrowid,),
     ).fetchone()
     return AssignmentResponse(**dict(row))
+
+
+@router.get("/{assignment_id}/pdf")
+def get_assignment_pdf(
+    assignment_id: int,
+    _current_user: dict[str, Any] = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+) -> Response:
+    """Render and return the 5-question assignment sheet as a PDF."""
+    row = db.execute(
+        """
+        SELECT a.*, t.name AS teacher_name
+        FROM assignments a
+        LEFT JOIN teachers t ON a.teacher_id = t.id
+        WHERE a.id = ?
+        """,
+        (assignment_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found.")
+
+    questions: list[str] = []
+    raw_q = row["questions_json"] if "questions_json" in row.keys() else "[]"
+    if raw_q:
+        try:
+            parsed = json.loads(raw_q)
+            if isinstance(parsed, list):
+                questions = [str(q) for q in parsed]
+        except Exception:
+            questions = []
+
+    if len(questions) < 5:
+        questions = get_subject_questions(row["subject_code"]) or build_default_questions(
+            row["title"], row["subject_code"], row["description"]
+        )
+
+    pdf_bytes = generate_assignment_pdf(
+        title=row["title"],
+        subject_code=row["subject_code"],
+        branch=row["branch"],
+        semester=int(row["semester"]),
+        due_date=str(row["due_date"]),
+        description=row["description"],
+        teacher_name=row["teacher_name"],
+        questions=questions,
+    )
+    safe_code = "".join(ch for ch in str(row["subject_code"]) if ch.isalnum() or ch in ("-", "_")) or "assignment"
+    filename = f"{safe_code}_assignment_{assignment_id}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
 
 
 @router.post("/{assignment_id}/help", response_model=AssignmentHelpResponse)

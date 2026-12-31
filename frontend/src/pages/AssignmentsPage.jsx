@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest, getStoredToken } from '../api/client';
+import AssignmentPdfModal from '../components/AssignmentPdfModal';
 import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
 
@@ -19,6 +20,9 @@ export default function AssignmentsPage() {
   const [helpQuery, setHelpQuery] = useState('');
   const [helpResult, setHelpResult] = useState(null);
   const [helpLoading, setHelpLoading] = useState(false);
+
+  // PDF viewer modal state
+  const [activePdfAssignment, setActivePdfAssignment] = useState(null);
 
   // Student submit state
   const [activeSubmitId, setActiveSubmitId] = useState(null);
@@ -201,7 +205,10 @@ export default function AssignmentsPage() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span
+                      <button
+                        type="button"
+                        onClick={() => setActivePdfAssignment(item)}
+                        title="Open 5-question assignment PDF"
                         className={`status-pill ${
                           item.my_submitted
                             ? item.my_is_late
@@ -211,6 +218,7 @@ export default function AssignmentsPage() {
                               ? 'status-urgent'
                               : 'status-open'
                         }`}
+                        style={{ cursor: 'pointer' }}
                       >
                         {item.my_submitted
                           ? item.my_is_late
@@ -219,7 +227,15 @@ export default function AssignmentsPage() {
                           : isOverdue
                             ? 'Overdue'
                             : 'Open'}
-                      </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="status-pill status-open"
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => setActivePdfAssignment(item)}
+                      >
+                        View PDF
+                      </button>
                       {!isProf ? (
                         <>
                           <button
@@ -481,6 +497,11 @@ export default function AssignmentsPage() {
           </aside>
         )}
       </div>
+
+      <AssignmentPdfModal
+        assignment={activePdfAssignment}
+        onClose={() => setActivePdfAssignment(null)}
+      />
     </div>
   );
 }
