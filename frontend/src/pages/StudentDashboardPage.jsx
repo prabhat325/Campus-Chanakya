@@ -49,6 +49,10 @@ export default function StudentDashboardPage() {
   const { user } = useAuth();
   const [slots, setSlots] = useState([]);
   const [prediction, setPrediction] = useState(null);
+  const [simAttendance, setSimAttendance] = useState(85);
+  const [simInternals, setSimInternals] = useState(30);
+  const [simResult, setSimResult] = useState(null);
+  const [simLoading, setSimLoading] = useState(false);
 
   useEffect(() => {
     apiRequest('/timetable')
@@ -58,6 +62,25 @@ export default function StudentDashboardPage() {
       .then((data) => setPrediction(data))
       .catch(() => setPrediction(null));
   }, []);
+
+  const handleSimulate = async () => {
+    setSimLoading(true);
+    try {
+      const res = await apiRequest('/student/prediction/simulate', {
+        method: 'POST',
+        body: JSON.stringify({
+          attendance_pct: simAttendance,
+          internal_marks_avg: simInternals,
+          assignment_on_time_rate: 0.9,
+        }),
+      });
+      setSimResult(res);
+    } catch {
+      // ignore
+    } finally {
+      setSimLoading(false);
+    }
+  };
 
   return (
     <div>
@@ -144,6 +167,56 @@ export default function StudentDashboardPage() {
                 ))}
               </div>
             )}
+
+            <div
+              style={{
+                marginTop: '14px',
+                paddingTop: '12px',
+                borderTop: '1px solid var(--border)',
+              }}
+            >
+              <div className="kpi-label" style={{ marginBottom: '8px' }}>
+                What-If SGPA Simulator
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                <label className="item-meta" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span>Attendance: {simAttendance}%</span>
+                  <input
+                    type="range"
+                    min="40"
+                    max="100"
+                    value={simAttendance}
+                    onChange={(e) => setSimAttendance(Number(e.target.value))}
+                  />
+                </label>
+                <label className="item-meta" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span>Internals: {simInternals}/40</span>
+                  <input
+                    type="range"
+                    min="8"
+                    max="40"
+                    value={simInternals}
+                    onChange={(e) => setSimInternals(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="royal-btn"
+                  style={{ padding: '6px 14px', fontSize: '0.8rem' }}
+                  disabled={simLoading}
+                  onClick={handleSimulate}
+                >
+                  {simLoading ? 'Simulating...' : 'Simulate SGPA'}
+                </button>
+                {simResult && (
+                  <span className="status-pill status-open">
+                    Simulated SGPA: {simResult.predicted_sgpa}
+                  </span>
+                )}
+              </div>
+            </div>
           </section>
 
           <section className="section-card">
