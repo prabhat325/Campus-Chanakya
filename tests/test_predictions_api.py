@@ -108,3 +108,20 @@ def test_professor_risk_is_class_scoped_and_rbac_enforced(client: TestClient) ->
     )
     assert r2.status_code == 200
     assert r2.json()["students"] == []
+
+
+def test_what_if_sgpa_simulator_responds_to_higher_inputs(client: TestClient) -> None:
+    student_token = _login(client, "2024CSE001", "StudentPass!123")
+    low_sim = client.post(
+        "/api/student/prediction/simulate",
+        headers={"Authorization": f"Bearer {student_token}"},
+        json={"attendance_pct": 55.0, "internal_marks_avg": 15.0, "assignment_on_time_rate": 0.4},
+    )
+    high_sim = client.post(
+        "/api/student/prediction/simulate",
+        headers={"Authorization": f"Bearer {student_token}"},
+        json={"attendance_pct": 95.0, "internal_marks_avg": 38.0, "assignment_on_time_rate": 1.0},
+    )
+    assert low_sim.status_code == 200
+    assert high_sim.status_code == 200
+    assert high_sim.json()["predicted_sgpa"] > low_sim.json()["predicted_sgpa"]
