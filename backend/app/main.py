@@ -1,6 +1,7 @@
 """FastAPI application entrypoint for Campus Chanakya."""
 
 from contextlib import asynccontextmanager
+import os
 from typing import AsyncIterator
 
 from fastapi import FastAPI
@@ -20,12 +21,15 @@ from backend.app.api.results import router as results_router
 from backend.app.api.timetable import admin_timetable_router, router as timetable_router
 from backend.app.core.config import get_settings
 from backend.database.schema import init_db
+from backend.database.seed import seed_database
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Initialize SQLite schema on startup."""
+    """Initialize SQLite schema on startup (and optionally seed demo data)."""
     init_db()
+    if os.getenv("AUTO_SEED_DEMO", "").lower() == "true":
+        seed_database(include_demo_data=True)
     yield
 
 
