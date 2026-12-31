@@ -99,3 +99,37 @@ def test_login_auto_detects_role_without_explicit_role(client: TestClient) -> No
     )
     assert res.status_code == 200
     assert res.json()["role"] == "professor"
+
+
+def test_support_request_and_admin_password_reset(client: TestClient) -> None:
+    # Public user submits a password reset request
+    req_res = client.post(
+        "/api/auth/support-request",
+        json={
+            "identifier_or_email": "2024CSE001",
+            "request_type": "password_reset",
+            "message": "Forgot my updated password.",
+        },
+    )
+    assert req_res.status_code == 201
+
+    admin_token = client.post(
+        "/api/auth/login",
+        json={"identifier": "admin", "password": "AdminPass!123"},
+    ).json()["access_token"]
+
+    queue = client.get(
+        "/api/admin/support-requests",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert queue.status_code == 200
+    assert len(queue.json()) == 1
+    req_id = queue.json()[0]["id"]
+
+    resolved = client.post(
+        f"/api/admin/support-requests/{req_id}/resolve",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"reset_password": True},
+    )
+    assert resolved.status_code == 200
+    assert "Student!2026" in resolved.json()["message"]

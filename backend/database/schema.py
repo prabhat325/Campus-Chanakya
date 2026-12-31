@@ -175,6 +175,18 @@ CREATE TABLE IF NOT EXISTS faculty_availability (
     is_available INTEGER NOT NULL DEFAULT 1,
     UNIQUE(teacher_id, day_of_week, start_time, end_time)
 );
+
+CREATE TABLE IF NOT EXISTS support_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    identifier_or_email TEXT NOT NULL,
+    request_type TEXT NOT NULL DEFAULT 'password_reset'
+        CHECK (request_type IN ('forgot_id', 'password_reset')),
+    message TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'resolved')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TEXT
+);
 """
 
 
