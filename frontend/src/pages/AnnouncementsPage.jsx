@@ -30,6 +30,8 @@ export default function AnnouncementsPage() {
     deadline: '',
   });
   const [statusMsg, setStatusMsg] = useState('');
+  const [analysisInfo, setAnalysisInfo] = useState(null);
+  const [analyzing, setAnalyzing] = useState(false);
 
   const loadNotices = (cat = selectedCategory) => {
     setLoading(true);
@@ -44,6 +46,45 @@ export default function AnnouncementsPage() {
     loadNotices(selectedCategory);
   }, [selectedCategory]);
 
+  const handleAnalyze = async () => {
+    const draft = `${form.title} ${form.summary}`.trim();
+    if (draft.length < 5) {
+      setStatusMsg('Enter a title or summary first to auto-analyze.');
+      return;
+    }
+    setAnalyzing(true);
+    setStatusMsg('');
+    try {
+      const res = await apiRequest('/announcements/analyze', {
+        method: 'POST',
+        body: JSON.stringify({ text: draft }),
+      });
+      setForm((prev) => ({
+        ...prev,
+        category: res.category || prev.category,
+        urgency: res.urgency || prev.urgency,
+        deadline: res.deadline || prev.deadline,
+      }));
+      setAnalysisInfo(res);
+    } catch (err) {
+      setStatusMsg(err.message || 'Auto-analysis failed.');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleCategoryCorrection = async (id, newCategory) => {
+    try {
+      const updated = await apiRequest(`/announcements/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ category: newCategory }),
+      });
+      setNotices((prev) => prev.map((n) => (n.id === id ? updated : n)));
+    } catch {
+      // ignore
+    }
+  };
+
   const handlePublish = async (e) => {
     e.preventDefault();
     setStatusMsg('');
@@ -56,6 +97,7 @@ export default function AnnouncementsPage() {
         }),
       });
       setForm({ title: '', summary: '', category: 'Administration', urgency: 'normal', deadline: '' });
+      setAnalysisInfo(null);
       setStatusMsg('Notice published.');
       loadNotices(selectedCategory);
     } catch (err) {
@@ -115,14 +157,28 @@ export default function AnnouncementsPage() {
                       <span className="status-pill status-urgent">Due {n.deadline}</span>
                     )}
                     {isAdmin && (
-                      <button
-                        type="button"
-                        className="status-pill status-urgent"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => handleDelete(n.id)}
-                      >
-                        Delete
-                      </button>
+                      <>
+                        <select
+                          aria-label={`Correct category for ${n.title}`}
+                          value={n.category}
+                          onChange={(e) => handleCategoryCorrection(n.id, e.target.value)}
+                          style={{ padding: '3px 6px', borderRadius: '4px', border: '1px solid var(--border)', fontSize: '0.75rem' }}
+                        >
+                          {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="status-pill status-urgent"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleDelete(n.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -188,10 +244,43 @@ export default function AnnouncementsPage() {
                   style={{ padding: '8px 10px', borderRadius: '4px', border: '1px solid var(--border)' }}
                 />
               </div>
+              {analysisInfo && (
+                <div
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '4px',
+                    border: '1px solid var(--gold)',
+                    background: 'rgba(245, 240, 228, 0.85)',
+                    fontSize: '0.8rem',
+                  }}
+                >
+                  <div>
+                    Detected: <strong>{analysisInfo.category}</strong> ({Math.round(analysisInfo.confidence * 100)}%)
+                  </div>
+                  {analysisInfo.duplicates?.length > 0 && (
+                    <div style={{ color: 'var(--decree)', marginTop: '4px' }}>
+                      Possible duplicate of #{analysisInfo.duplicates[0].id}: &ldquo;
+                      {analysisInfo.duplicates[0].title}&rdquo; (
+                      {Math.round(analysisInfo.duplicates[0].similarity * 100)}% match)
+                    </div>
+                  )}
+                </div>
+              )}
               {statusMsg && <p className="item-meta" style={{ color: 'var(--primary)' }}>{statusMsg}</p>}
-              <button type="submit" className="royal-btn">
-                Publish Notice
-              </button>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="status-pill status-open"
+                  style={{ cursor: 'pointer', padding: '8px 12px' }}
+                  disabled={analyzing}
+                  onClick={handleAnalyze}
+                >
+                  {analyzing ? 'Analyzing...' : 'Auto-Analyze Draft'}
+                </button>
+                <button type="submit" className="royal-btn" style={{ flex: 1 }}>
+                  Publish Notice
+                </button>
+              </div>
             </form>
           </aside>
         )}
