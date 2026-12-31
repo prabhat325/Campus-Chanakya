@@ -46,6 +46,35 @@ export default function AnnouncementsPage() {
     loadNotices(selectedCategory);
   }, [selectedCategory]);
 
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAnalyzing(true);
+    setStatusMsg('');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await apiRequest('/announcements/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      setForm((prev) => ({
+        ...prev,
+        title: prev.title || file.name.replace(/\.[^.]+$/, ''),
+        summary: res.extracted_text || prev.summary,
+        category: res.category || prev.category,
+        urgency: res.urgency || prev.urgency,
+        deadline: res.deadline || prev.deadline,
+      }));
+      setAnalysisInfo(res);
+      setStatusMsg(`Extracted via ${res.extractor}. Review fields and publish.`);
+    } catch (err) {
+      setStatusMsg(err.message || 'File upload failed.');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   const handleAnalyze = async () => {
     const draft = `${form.title} ${form.summary}`.trim();
     if (draft.length < 5) {
@@ -200,6 +229,15 @@ export default function AnnouncementsPage() {
           <aside className="section-card">
             <h2 className="section-heading">Publish Official Notice</h2>
             <form onSubmit={handlePublish} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <label className="item-meta" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <span>Upload Notice File (PDF, Image, or TXT for OCR &amp; Auto-Fill)</span>
+                <input
+                  type="file"
+                  accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.webp"
+                  onChange={handleFileUpload}
+                  style={{ fontSize: '0.8rem' }}
+                />
+              </label>
               <input
                 type="text"
                 required
