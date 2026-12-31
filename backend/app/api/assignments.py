@@ -1,10 +1,13 @@
 """Assignments router: list, create, and AI-assisted study helper with fallback."""
 
 from datetime import datetime, timezone
+from pathlib import Path
 import sqlite3
 from typing import Any
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 
 from backend.app.core.config import get_settings
 from backend.app.core.database import get_db
@@ -14,9 +17,10 @@ from backend.app.schemas.assignments import (
     AssignmentHelpRequest,
     AssignmentHelpResponse,
     AssignmentResponse,
-    SubmissionCreate,
     SubmissionResponse,
 )
+
+_ALLOWED_SUBMISSION_EXTS = {".pdf", ".doc", ".docx", ".zip", ".txt", ".py", ".ipynb", ".md"}
 
 router = APIRouter(prefix="/api/assignments", tags=["assignments"])
 
@@ -166,16 +170,39 @@ def get_assignment_help(
 
 
 @router.post("/{assignment_id}/submit", response_model=SubmissionResponse, status_code=status.HTTP_201_CREATED)
-def submit_assignment(
+async def submit_assignment(
     assignment_id: int,
-    payload: SubmissionCreate,
+    submission_note: str = Form(default=""),
+    file: UploadFile | None = File(default=None),
     current_user: dict[str, Any] = Depends(require_role("student")),
     db: sqlite3.Connection = Depends(get_db),
 ) -> SubmissionResponse:
-    """Submit an assignment solution and automatically flag late submissions."""
+    """Submit an assignment with an uploaded file (e.g. PDF) and/or note."""
     row = db.execute("SELECT * FROM assignments WHERE id = ?", (assignment_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found.")
+
+    stored_ref = submission_note.strip()
+    if file is not None and file.filename:
+        ext = Path(file.filename).suffix.lower()
+        if ext not in _ALLOWED_SUBMISSION_EXTS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Unsupported file type '{ext}'. Allowed: {sorted(_ALLOWED_SUBMISSION_EXTS)}",
+            )
+        settings = get_settings()
+        sub_dir = settings.uploads_dir / "submissions"
+        sub_dir.mkdir(parents=True, exist_ok=True)
+        safe_name = f"{uuid.uuid4().hex}_{Path(file.filename).name}"
+        dest = sub_dir / safe_name
+        dest.write_bytes(await file.read())
+        stored_ref = safe_name
+
+    if not stored_ref:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please attach a file or enter a submission note.",
+        )
 
     student_id = int(current_user["sub"])
     today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -188,7 +215,7 @@ def submit_assignment(
         ON CONFLICT(assignment_id, student_id)
         DO UPDATE SET submitted_at = CURRENT_TIMESTAMP, is_late = excluded.is_late, file_path = excluded.file_path
         """,
-        (assignment_id, student_id, is_late, payload.submission_note),
+        (assignment_id, student_id, is_late, stored_ref),
     )
     sub = db.execute(
         """
@@ -200,6 +227,41 @@ def submit_assignment(
         (assignment_id, student_id),
     ).fetchone()
     return SubmissionResponse(**{**dict(sub), "is_late": bool(sub["is_late"])})
+
+
+@router.get("/{assignment_id}/submissions/{submission_id}/download")
+def download_submission_file(
+    assignment_id: int,
+    submission_id: int,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+) -> FileResponse:
+    """Securely download an uploaded submission file (professor or owning student only)."""
+    sub = db.execute(
+        """
+        SELECT sub.*, a.teacher_id
+        FROM submissions sub
+        JOIN assignments a ON sub.assignment_id = a.id
+        WHERE sub.id = ? AND sub.assignment_id = ?
+        """,
+        (submission_id, assignment_id),
+    ).fetchone()
+    if sub is None or not sub["file_path"]:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission file not found.")
+
+    role = current_user["role"]
+    uid = int(current_user["sub"])
+    if role == "student" and sub["student_id"] != uid:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+    if role == "professor" and sub["teacher_id"] != uid:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+
+    sub_dir = (get_settings().uploads_dir / "submissions").resolve()
+    target = (sub_dir / Path(sub["file_path"]).name).resolve()
+    if not str(target).startswith(str(sub_dir)) or not target.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Uploaded file not found.")
+
+    return FileResponse(path=str(target), filename=target.name)
 
 
 @router.get("/{assignment_id}/submissions", response_model=list[SubmissionResponse])
