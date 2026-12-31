@@ -91,6 +91,43 @@ export default function LoginPage() {
             Contact your department administrator to recover your Login ID or reset your password.
           </p>
         )}
+
+        <div className="demo-bar" aria-label="Quick demo credentials">
+          <span className="demo-label">Demo Fill:</span>
+          <button
+            type="button"
+            className="demo-chip"
+            onClick={() => {
+              setIdentifier('2024CSE001');
+              setPassword('Student!2026');
+              setError('');
+            }}
+          >
+            Student
+          </button>
+          <button
+            type="button"
+            className="demo-chip"
+            onClick={() => {
+              setIdentifier('PROF001');
+              setPassword('Professor!2026');
+              setError('');
+            }}
+          >
+            Professor
+          </button>
+          <button
+            type="button"
+            className="demo-chip"
+            onClick={() => {
+              setIdentifier('admin');
+              setPassword('ChanakyaAdmin!2026');
+              setError('');
+            }}
+          >
+            Admin
+          </button>
+        </div>
       </div>
     </div>
   );
