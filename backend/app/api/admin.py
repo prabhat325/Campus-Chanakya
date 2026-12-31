@@ -1,9 +1,11 @@
 """Admin management router: student and professor accounts."""
 
+import csv
+import io
 import sqlite3
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from backend.app.core.database import get_db
 from backend.app.core.security import hash_password, require_role
@@ -78,6 +80,47 @@ def create_student(
     return AdminStudentResponse(
         **{**dict(row), "must_change_password": bool(row["must_change_password"])}
     )
+
+
+@router.post("/students/bulk-csv", status_code=status.HTTP_201_CREATED)
+async def bulk_upload_students_csv(
+    file: UploadFile = File(...),
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, int]:
+    """Bulk-enroll students from a CSV file (reg_no,name,email,branch,semester,batch)."""
+    raw = (await file.read()).decode("utf-8", errors="replace")
+    reader = csv.DictReader(io.StringIO(raw))
+    default_hash = hash_password("Student!2026")
+    inserted = 0
+    skipped = 0
+
+    for row in reader:
+        reg_no = (row.get("reg_no") or "").strip()
+        name = (row.get("name") or "").strip()
+        email = (row.get("email") or "").strip()
+        branch = (row.get("branch") or "CSE").strip()
+        semester = int((row.get("semester") or "1").strip())
+        batch = (row.get("batch") or "A").strip()
+
+        if not reg_no or not name or not email:
+            skipped += 1
+            continue
+
+        try:
+            db.execute(
+                """
+                INSERT INTO students
+                    (reg_no, name, email, password_hash, must_change_password, branch, semester, batch)
+                VALUES (?, ?, ?, ?, 1, ?, ?, ?)
+                """,
+                (reg_no, name, email, default_hash, branch, semester, batch),
+            )
+            inserted += 1
+        except sqlite3.IntegrityError:
+            skipped += 1
+
+    return {"inserted": inserted, "skipped": skipped}
 
 
 @router.delete("/students/{student_id}", status_code=status.HTTP_200_OK)
