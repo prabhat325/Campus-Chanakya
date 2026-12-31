@@ -29,3 +29,30 @@ class AnnouncementResponse(AnnouncementCreate):
     id: int
     posted_by: str
     created_at: str
+
+
+class AnnouncementUpdate(BaseModel):
+    title: str | None = None
+    summary: str | None = None
+    category: NoticeCategory | None = None
+    urgency: NoticeUrgency | None = None
+    deadline: str | None = None
+
+
+class NoticeAnalyzeRequest(BaseModel):
+    text: str = Field(..., min_length=5)
+
+
+class DuplicateNoticeMatch(BaseModel):
+    id: int
+    title: str
+    similarity: float
+
+
+class NoticeAnalyzeResponse(BaseModel):
+    category: NoticeCategory
+    confidence: float
+    model_name: str
+    urgency: NoticeUrgency
+    deadline: str | None = None
+    duplicates: list[DuplicateNoticeMatch] = []

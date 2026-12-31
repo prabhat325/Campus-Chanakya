@@ -10,7 +10,20 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from backend.app.core.config import get_settings
 from backend.app.core.database import _resolve_sqlite_path
 from backend.app.core.security import get_current_user, require_role
-from backend.app.schemas.announcements import AnnouncementCreate, AnnouncementResponse
+from backend.app.schemas.announcements import (
+    AnnouncementCreate,
+    AnnouncementResponse,
+    AnnouncementUpdate,
+    DuplicateNoticeMatch,
+    NoticeAnalyzeRequest,
+    NoticeAnalyzeResponse,
+)
+from backend.app.services.notice_intelligence import (
+    classify_notice,
+    detect_urgency,
+    extract_deadline,
+    find_duplicate_notices,
+)
 
 router = APIRouter(prefix="/api/announcements", tags=["announcements"])
 
@@ -92,6 +105,44 @@ def create_announcement(
     notices.append(new_item)
     _save_notices(notices)
     return AnnouncementResponse(**new_item)
+
+
+@router.post("/analyze", response_model=NoticeAnalyzeResponse)
+def analyze_notice(
+    payload: NoticeAnalyzeRequest,
+    _user: dict[str, Any] = Depends(require_role("admin", "professor")),
+) -> NoticeAnalyzeResponse:
+    """Classify a notice draft, extract deadline/urgency, and check for duplicates."""
+    category, confidence, model_name = classify_notice(payload.text)
+    deadline = extract_deadline(payload.text)
+    urgency = detect_urgency(payload.text, deadline=deadline)
+    duplicates = find_duplicate_notices(payload.text, _load_notices())
+
+    return NoticeAnalyzeResponse(
+        category=category,  # type: ignore[arg-type]
+        confidence=confidence,
+        model_name=model_name,
+        urgency=urgency,  # type: ignore[arg-type]
+        deadline=deadline,
+        duplicates=[DuplicateNoticeMatch(**d) for d in duplicates],
+    )
+
+
+@router.put("/{notice_id}", response_model=AnnouncementResponse)
+def update_announcement(
+    notice_id: int,
+    payload: AnnouncementUpdate,
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+) -> AnnouncementResponse:
+    """Update or correct an announcement's category, urgency, deadline, or text (admin only)."""
+    notices = _load_notices()
+    for idx, notice in enumerate(notices):
+        if int(notice["id"]) == notice_id:
+            updates = payload.model_dump(exclude_unset=True)
+            notices[idx] = {**notice, **updates}
+            _save_notices(notices)
+            return AnnouncementResponse(**notices[idx])
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Announcement not found.")
 
 
 @router.delete("/{notice_id}", status_code=status.HTTP_200_OK)
