@@ -6,12 +6,19 @@ import './Dashboard.css';
 export default function ProfDashboardPage() {
   const { user } = useAuth();
   const [slots, setSlots] = useState([]);
+  const [riskData, setRiskData] = useState(null);
 
   useEffect(() => {
     apiRequest('/timetable')
       .then((data) => setSlots(Array.isArray(data) ? data : []))
       .catch(() => setSlots([]));
+    apiRequest('/professor/risk')
+      .then((data) => setRiskData(data))
+      .catch(() => setRiskData(null));
   }, []);
+
+  const flaggedCount =
+    riskData?.students?.filter((s) => s.risk_level === 'High' || s.risk_level === 'Medium').length ?? 0;
 
   return (
     <div>
@@ -39,7 +46,7 @@ export default function ProfDashboardPage() {
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Students at Risk</div>
-          <div className="kpi-value">—</div>
+          <div className="kpi-value">{flaggedCount}</div>
         </div>
       </section>
 
@@ -66,17 +73,31 @@ export default function ProfDashboardPage() {
         </section>
 
         <aside className="section-card">
-          <h2 className="section-heading">Department Notices</h2>
-          <div className="notice-item">
-            <div className="notice-tag">FACULTY</div>
-            <div className="item-title">Submit internal assessment marks before Friday.</div>
-            <div className="item-meta">Academic Office</div>
-          </div>
-          <div className="notice-item">
-            <div className="notice-tag">EXAMS</div>
-            <div className="item-title">Mid-semester question paper moderation window open.</div>
-            <div className="item-meta">Examination Cell</div>
-          </div>
+          <h2 className="section-heading">Academic Risk Support (Advisory)</h2>
+          {!riskData?.students?.length ? (
+            <p className="item-meta">No students enrolled in your assigned classes yet.</p>
+          ) : (
+            riskData.students.map((stu) => (
+              <div key={stu.student_id} className="notice-item">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="notice-tag">{stu.reg_no}</span>
+                  <span
+                    className={`status-pill ${
+                      stu.risk_level === 'High' || stu.risk_level === 'Medium'
+                        ? 'status-urgent'
+                        : 'status-open'
+                    }`}
+                  >
+                    {stu.risk_level} Risk
+                  </span>
+                </div>
+                <div className="item-title" style={{ marginTop: '4px' }}>
+                  {stu.student_name}
+                </div>
+                <div className="item-meta">{stu.reasons.join(' • ')}</div>
+              </div>
+            ))
+          )}
         </aside>
       </div>
     </div>

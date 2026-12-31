@@ -48,11 +48,15 @@ const SAMPLE_NOTICES = [
 export default function StudentDashboardPage() {
   const { user } = useAuth();
   const [slots, setSlots] = useState([]);
+  const [prediction, setPrediction] = useState(null);
 
   useEffect(() => {
     apiRequest('/timetable')
       .then((data) => setSlots(Array.isArray(data) ? data : []))
       .catch(() => setSlots([]));
+    apiRequest('/student/prediction')
+      .then((data) => setPrediction(data))
+      .catch(() => setPrediction(null));
   }, []);
 
   return (
@@ -106,6 +110,40 @@ export default function StudentDashboardPage() {
                 </span>
               </div>
             ))}
+          </section>
+
+          <section className="section-card">
+            <h2 className="section-heading">Advisory SGPA Forecast</h2>
+            {!prediction || prediction.status === 'insufficient_data' ? (
+              <p className="item-meta">
+                {prediction?.message || 'Not enough academic data yet to forecast SGPA.'}
+              </p>
+            ) : (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span className="kpi-value" style={{ fontSize: '1.6rem' }}>
+                    {prediction.predicted_sgpa}
+                  </span>
+                  <span className="status-pill status-open">
+                    {prediction.model_name} v{prediction.model_version}
+                  </span>
+                </div>
+                <p className="item-meta" style={{ marginBottom: '10px' }}>
+                  {prediction.message}
+                </p>
+                {prediction.factors?.map((f) => (
+                  <div key={f.feature} className="assignment-row" style={{ padding: '8px 0' }}>
+                    <div>
+                      <div className="item-title" style={{ fontSize: '0.88rem' }}>{f.label}</div>
+                      <div className="item-meta">Current value: {f.value}</div>
+                    </div>
+                    <span className={`status-pill ${f.direction === 'positive' ? 'status-open' : 'status-urgent'}`}>
+                      {f.impact >= 0 ? `+${f.impact}` : f.impact}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="section-card">
