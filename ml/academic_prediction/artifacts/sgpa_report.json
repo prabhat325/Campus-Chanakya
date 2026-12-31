@@ -1,0 +1,41 @@
+{
+  "task": "sgpa_prediction",
+  "model_version": "1.0.0",
+  "best_model": "gradient_boosting",
+  "feature_columns": [
+    "prev_sgpa",
+    "prev_cgpa",
+    "sgpa_delta",
+    "attendance_pct",
+    "attendance_trend",
+    "internal_marks_avg",
+    "assignment_on_time_rate",
+    "late_submissions_count",
+    "engagement_score"
+  ],
+  "train_rows": 1050,
+  "test_rows": 350,
+  "metrics": {
+    "prev_sgpa_baseline": {
+      "mae": 0.3517,
+      "rmse": 0.5478,
+      "r2": 0.4944
+    },
+    "linear_regression": {
+      "mae": 0.3081,
+      "rmse": 0.4007,
+      "r2": 0.7295
+    },
+    "random_forest": {
+      "mae": 0.1457,
+      "rmse": 0.2319,
+      "r2": 0.9094
+    },
+    "gradient_boosting": {
+      "mae": 0.1441,
+      "rmse": 0.2124,
+      "r2": 0.924
+    }
+  },
+  "is_synthetic": true
+}
