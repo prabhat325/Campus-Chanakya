@@ -152,7 +152,7 @@ def test_full_campus_lifecycle_admin_prof_student(client: TestClient) -> None:
         client.post(
             f"/api/assignments/{asg['id']}/submit",
             headers=stu_h,
-            json={"submission_note": "https://github.com/e2e/solution"},
+            data={"submission_note": "https://github.com/e2e/solution"},
         ).status_code
         == 201
     )
