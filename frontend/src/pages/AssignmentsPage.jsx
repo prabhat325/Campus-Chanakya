@@ -18,6 +18,15 @@ export default function AssignmentsPage() {
   const [helpResult, setHelpResult] = useState(null);
   const [helpLoading, setHelpLoading] = useState(false);
 
+  // Student submit state
+  const [activeSubmitId, setActiveSubmitId] = useState(null);
+  const [submitNote, setSubmitNote] = useState('');
+  const [submitLoading, setSubmitLoading] = useState(false);
+
+  // Professor submissions viewer state
+  const [viewingSubsId, setViewingSubsId] = useState(null);
+  const [submissionsList, setSubmissionsList] = useState([]);
+
   // Professor create form state
   const [form, setForm] = useState({
     title: '',
@@ -43,10 +52,43 @@ export default function AssignmentsPage() {
 
   const filtered = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
-    if (filter === 'overdue') return assignments.filter((a) => a.due_date < today);
+    if (filter === 'submitted') return assignments.filter((a) => a.my_submitted);
+    if (filter === 'overdue') return assignments.filter((a) => a.due_date < today && !a.my_submitted);
     if (filter === 'upcoming') return assignments.filter((a) => a.due_date >= today);
     return assignments;
   }, [assignments, filter]);
+
+  const handleSubmitSolution = async (assignmentId) => {
+    if (!submitNote.trim()) return;
+    setSubmitLoading(true);
+    try {
+      await apiRequest(`/assignments/${assignmentId}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ submission_note: submitNote.trim() }),
+      });
+      setSubmitNote('');
+      setActiveSubmitId(null);
+      loadAssignments();
+    } catch {
+      // ignore
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
+
+  const handleViewSubmissions = async (assignmentId) => {
+    if (viewingSubsId === assignmentId) {
+      setViewingSubsId(null);
+      return;
+    }
+    setViewingSubsId(assignmentId);
+    try {
+      const data = await apiRequest(`/assignments/${assignmentId}/submissions`);
+      setSubmissionsList(Array.isArray(data) ? data : []);
+    } catch {
+      setSubmissionsList([]);
+    }
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -96,7 +138,7 @@ export default function AssignmentsPage() {
       </header>
 
       <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '20px' }}>
-        {['all', 'upcoming', 'overdue'].map((tab) => (
+        {(isProf ? ['all', 'upcoming', 'overdue'] : ['all', 'upcoming', 'overdue', 'submitted']).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -131,25 +173,127 @@ export default function AssignmentsPage() {
                         {item.teacher_name ? ` • ${item.teacher_name}` : ''}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span className={`status-pill ${isOverdue ? 'status-urgent' : 'status-open'}`}>
-                        {isOverdue ? 'Overdue' : 'Open'}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span
+                        className={`status-pill ${
+                          item.my_submitted
+                            ? item.my_is_late
+                              ? 'status-urgent'
+                              : 'status-open'
+                            : isOverdue
+                              ? 'status-urgent'
+                              : 'status-open'
+                        }`}
+                      >
+                        {item.my_submitted
+                          ? item.my_is_late
+                            ? 'Submitted (Late)'
+                            : 'Submitted'
+                          : isOverdue
+                            ? 'Overdue'
+                            : 'Open'}
                       </span>
-                      {!isProf && (
+                      {!isProf ? (
+                        <>
+                          <button
+                            type="button"
+                            className="status-pill status-open"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => {
+                              setActiveSubmitId(activeSubmitId === item.id ? null : item.id);
+                              setActiveHelpId(null);
+                            }}
+                          >
+                            {item.my_submitted ? 'Resubmit' : 'Submit'}
+                          </button>
+                          <button
+                            type="button"
+                            className="royal-btn"
+                            style={{ padding: '5px 10px', fontSize: '0.75rem' }}
+                            onClick={() => {
+                              setActiveHelpId(activeHelpId === item.id ? null : item.id);
+                              setActiveSubmitId(null);
+                              setHelpResult(null);
+                            }}
+                          >
+                            AI Helper
+                          </button>
+                        </>
+                      ) : (
                         <button
                           type="button"
                           className="royal-btn"
                           style={{ padding: '5px 10px', fontSize: '0.75rem' }}
-                          onClick={() => {
-                            setActiveHelpId(activeHelpId === item.id ? null : item.id);
-                            setHelpResult(null);
-                          }}
+                          onClick={() => handleViewSubmissions(item.id)}
                         >
-                          AI Helper
+                          {viewingSubsId === item.id ? 'Hide Submissions' : 'Submissions'}
                         </button>
                       )}
                     </div>
                   </div>
+
+                  {!isProf && activeSubmitId === item.id && (
+                    <div
+                      style={{
+                        marginTop: '12px',
+                        padding: '12px',
+                        background: 'rgba(245, 240, 228, 0.8)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '6px',
+                        display: 'flex',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Paste GitHub/Drive link or solution summary..."
+                        value={submitNote}
+                        onChange={(e) => setSubmitNote(e.target.value)}
+                        style={{
+                          flex: 1,
+                          minWidth: '220px',
+                          padding: '6px 10px',
+                          borderRadius: '4px',
+                          border: '1px solid var(--border)',
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="royal-btn"
+                        style={{ padding: '6px 14px', fontSize: '0.8rem' }}
+                        disabled={submitLoading}
+                        onClick={() => handleSubmitSolution(item.id)}
+                      >
+                        {submitLoading ? 'Submitting...' : 'Confirm Submit'}
+                      </button>
+                    </div>
+                  )}
+
+                  {isProf && viewingSubsId === item.id && (
+                    <div
+                      style={{
+                        marginTop: '12px',
+                        padding: '12px',
+                        background: 'rgba(245, 240, 228, 0.8)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '6px',
+                      }}
+                    >
+                      {submissionsList.length === 0 ? (
+                        <p className="item-meta">No student submissions yet.</p>
+                      ) : (
+                        submissionsList.map((sub) => (
+                          <div key={sub.id} className="item-meta" style={{ marginBottom: '4px' }}>
+                            <strong>{sub.reg_no}</strong> ({sub.student_name}) — {sub.file_path} •{' '}
+                            <span style={{ color: sub.is_late ? 'var(--decree)' : 'var(--public-notice)' }}>
+                              {sub.is_late ? 'Late' : 'On Time'}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
 
                   {!isProf && activeHelpId === item.id && (
                     <div
