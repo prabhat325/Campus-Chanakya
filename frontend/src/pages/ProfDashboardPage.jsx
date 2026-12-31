@@ -20,6 +20,13 @@ export default function ProfDashboardPage() {
   const flaggedCount =
     riskData?.students?.filter((s) => s.risk_level === 'High' || s.risk_level === 'Medium').length ?? 0;
 
+  const riskCounts = {
+    Low: riskData?.students?.filter((s) => s.risk_level === 'Low').length ?? 0,
+    Medium: riskData?.students?.filter((s) => s.risk_level === 'Medium').length ?? 0,
+    High: riskData?.students?.filter((s) => s.risk_level === 'High').length ?? 0,
+  };
+  const totalRiskStudents = Math.max(1, riskCounts.Low + riskCounts.Medium + riskCounts.High);
+
   return (
     <div>
       <header className="dashboard-header">
@@ -74,6 +81,20 @@ export default function ProfDashboardPage() {
 
         <aside className="section-card">
           <h2 className="section-heading">Academic Risk Support (Advisory)</h2>
+          {riskData?.students?.length > 0 && (
+            <div style={{ marginBottom: '14px' }}>
+              <div style={{ display: 'flex', height: '10px', borderRadius: '999px', overflow: 'hidden', background: 'var(--muted)' }}>
+                <div style={{ width: `${(riskCounts.Low / totalRiskStudents) * 100}%`, background: 'var(--public-notice)' }} />
+                <div style={{ width: `${(riskCounts.Medium / totalRiskStudents) * 100}%`, background: 'var(--gold)' }} />
+                <div style={{ width: `${(riskCounts.High / totalRiskStudents) * 100}%`, background: 'var(--decree)' }} />
+              </div>
+              <div className="item-meta" style={{ marginTop: '6px', display: 'flex', justifyContent: 'space-between' }}>
+                <span>Low: {riskCounts.Low}</span>
+                <span>Medium: {riskCounts.Medium}</span>
+                <span>High: {riskCounts.High}</span>
+              </div>
+            </div>
+          )}
           {!riskData?.students?.length ? (
             <p className="item-meta">No students enrolled in your assigned classes yet.</p>
           ) : (

@@ -108,7 +108,36 @@ export default function ResultsPage() {
               <p className="item-meta">No examination results published yet.</p>
             </div>
           ) : (
-            studentData.semesters.map((sem) => (
+            <>
+              <section className="section-card" style={{ marginBottom: '18px' }}>
+                <h2 className="section-heading">SGPA Progression</h2>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '20px', height: '130px', padding: '8px 12px' }}>
+                  {studentData.semesters.map((sem) => {
+                    const barHeight = Math.max(18, Math.round((sem.sgpa / 10) * 95));
+                    return (
+                      <div key={`bar-${sem.semester}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '4px' }}>
+                          {sem.sgpa}
+                        </span>
+                        <div
+                          style={{
+                            width: '100%',
+                            maxWidth: '56px',
+                            height: `${barHeight}px`,
+                            background: 'linear-gradient(180deg, var(--gold), var(--primary))',
+                            borderRadius: '4px 4px 0 0',
+                          }}
+                        />
+                        <span className="item-meta" style={{ marginTop: '6px' }}>
+                          Sem {sem.semester}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {studentData.semesters.map((sem) => (
               <section key={sem.semester} className="section-card" style={{ marginBottom: '18px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                   <h2 className="section-heading" style={{ borderBottom: 'none', marginBottom: 0, paddingBottom: 0 }}>
@@ -145,7 +174,8 @@ export default function ResultsPage() {
                   </tbody>
                 </table>
               </section>
-            ))
+            ))}
+            </>
           )}
         </>
       )}
