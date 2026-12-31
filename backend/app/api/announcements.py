@@ -129,6 +129,36 @@ _DEFAULT_NOTICES = [
         "posted_by": "Chanakya Robotics Society",
         "created_at": "2026-12-31T09:00:00Z",
     },
+    {
+        "id": 11,
+        "title": "B.Tech II Semester CES Allotment Result",
+        "summary": "Branch and section allotment list published by Academic Section for B.Tech II Semester students.",
+        "category": "Academic Deadlines",
+        "urgency": "high",
+        "deadline": None,
+        "posted_by": "Dean Academics",
+        "created_at": "2026-12-31T10:00:00Z",
+    },
+    {
+        "id": 12,
+        "title": "Notice for Examination Hard Copy Submission",
+        "summary": "Students applying for answer script inspection must submit hard-copy verification forms to the Examination Cell.",
+        "category": "Examination",
+        "urgency": "high",
+        "deadline": "2027-01-14",
+        "posted_by": "Examination Cell",
+        "created_at": "2026-12-31T11:00:00Z",
+    },
+    {
+        "id": 13,
+        "title": "Disciplinary & Code of Conduct Circular",
+        "summary": "Updated academic integrity and campus disciplinary guidelines issued by the Proctorial Board.",
+        "category": "Administration",
+        "urgency": "normal",
+        "deadline": None,
+        "posted_by": "Proctor Office",
+        "created_at": "2026-12-31T12:00:00Z",
+    },
 ]
 
 
