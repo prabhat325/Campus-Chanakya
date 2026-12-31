@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 
 from backend.app.core.config import get_settings
 from backend.app.core.database import _resolve_sqlite_path
@@ -24,6 +24,7 @@ from backend.app.services.notice_intelligence import (
     extract_deadline,
     find_duplicate_notices,
 )
+from backend.app.services.ocr_service import extract_text_from_upload
 
 router = APIRouter(prefix="/api/announcements", tags=["announcements"])
 
@@ -206,6 +207,34 @@ def analyze_notice(
         deadline=deadline,
         duplicates=[DuplicateNoticeMatch(**d) for d in duplicates],
     )
+
+
+@router.post("/upload")
+async def upload_and_analyze_notice(
+    file: UploadFile = File(...),
+    _user: dict[str, Any] = Depends(require_role("admin", "professor")),
+) -> dict[str, Any]:
+    """Extract text from an uploaded notice file and run F3/F4 intelligence."""
+    raw_bytes = await file.read()
+    extracted_text, extractor = extract_text_from_upload(file.filename or "notice.txt", raw_bytes)
+    text_for_analysis = extracted_text or (file.filename or "Campus Notice")
+
+    category, confidence, model_name = classify_notice(text_for_analysis)
+    deadline = extract_deadline(text_for_analysis)
+    urgency = detect_urgency(text_for_analysis, deadline=deadline)
+    duplicates = find_duplicate_notices(text_for_analysis, _load_notices())
+
+    return {
+        "filename": file.filename,
+        "extractor": extractor,
+        "extracted_text": extracted_text[:1500],
+        "category": category,
+        "confidence": confidence,
+        "model_name": model_name,
+        "urgency": urgency,
+        "deadline": deadline,
+        "duplicates": duplicates,
+    }
 
 
 @router.put("/{notice_id}", response_model=AnnouncementResponse)
