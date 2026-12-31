@@ -312,57 +312,51 @@ Campus-Chanakya/
 ## ⚙️ Installation & Setup
 
 ### Prerequisites
-- Python 3.10+
+- Python 3.11+
+- Node.js 20+ and npm
 - Git
-- pip
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Aayansh207/Campus-Chanakya.git
+git clone https://github.com/prabhat325/Campus-Chanakya.git
 cd Campus-Chanakya
 ```
 
-### 2. Create a Virtual Environment
+### 2. Backend Setup & Seed
 
 ```bash
-python -m venv venv
-```
-
-Activate the environment:
-
-**Windows**
-```bash
-venv\Scripts\activate
-```
-
-**Linux / macOS**
-```bash
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-
-```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
 pip install -r backend/requirements.txt
+cp .env.example .env  # set a strong SECRET_KEY
+python -m backend.database.seed
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### 4. Configure Environment Variables
-
-Create a `.env` file and configure the required credentials:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key
-SECRET_KEY=your_secret_key
-DATABASE_URL=sqlite:///./campus_chanakya.db
-```
-
-### 5. Start the Backend
-
-Run the FastAPI application using its configured entry point:
+### 3. Frontend Setup (React + Vite)
 
 ```bash
-uvicorn app.main:app --reload
+cd frontend
+npm install
+npm run dev
+```
+
+### 4. Train ML / DL Models
+
+```bash
+python -m ml.academic_prediction.train
+python -m ml.academic_risk.train
+python -m deep_learning.notice_classification.train
+python -m deep_learning.community_moderation.train
+```
+
+### 5. Run Tests & Docker
+
+```bash
+pytest tests/ -v
+docker compose up --build
 ```
 
 ### 6. Access API Documentation
