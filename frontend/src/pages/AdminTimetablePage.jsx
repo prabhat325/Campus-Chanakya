@@ -22,6 +22,68 @@ export default function AdminTimetablePage() {
     teacher_id: '',
   });
   const [msg, setMsg] = useState('');
+  const [draftResult, setDraftResult] = useState(null);
+  const [optimizing, setOptimizing] = useState(false);
+
+  const handleGenerateDraft = async () => {
+    setOptimizing(true);
+    setMsg('');
+    try {
+      const sampleCourses = [
+        {
+          subject_code: 'CS401',
+          subject_name: 'Machine Learning',
+          slot_type: 'lecture',
+          branch: form.branch,
+          semester: Number(form.semester),
+          batch: form.batch,
+          teacher_id: professors[0]?.id ?? null,
+        },
+        {
+          subject_code: 'CS402',
+          subject_name: 'Operating Systems',
+          slot_type: 'lecture',
+          branch: form.branch,
+          semester: Number(form.semester),
+          batch: form.batch,
+          teacher_id: professors[1]?.id ?? professors[0]?.id ?? null,
+        },
+        {
+          subject_code: 'CS405L',
+          subject_name: 'ML & Systems Lab',
+          slot_type: 'lab',
+          branch: form.branch,
+          semester: Number(form.semester),
+          batch: form.batch,
+          teacher_id: professors[0]?.id ?? null,
+        },
+      ];
+      const res = await apiRequest('/admin/timetable/generate', {
+        method: 'POST',
+        body: JSON.stringify({ courses: sampleCourses, generations: 60 }),
+      });
+      setDraftResult(res);
+    } catch (err) {
+      setMsg(err.message || 'Could not generate draft timetable.');
+    } finally {
+      setOptimizing(false);
+    }
+  };
+
+  const handleApproveDraft = async () => {
+    if (!draftResult?.draft?.length) return;
+    try {
+      await apiRequest('/admin/timetable/approve', {
+        method: 'POST',
+        body: JSON.stringify({ slots: draftResult.draft, replace_existing: false }),
+      });
+      setDraftResult(null);
+      setMsg('Draft timetable approved and published!');
+      loadAll();
+    } catch (err) {
+      setMsg(err.message || 'Could not approve draft.');
+    }
+  };
 
   const loadAll = () => {
     setLoading(true);
@@ -111,6 +173,56 @@ export default function AdminTimetablePage() {
         </section>
 
         <aside className="section-card">
+          <div style={{ marginBottom: '22px' }}>
+            <h2 className="section-heading">AI Timetable Optimiser (F7)</h2>
+            <p className="item-meta" style={{ marginBottom: '10px' }}>
+              Generate a clash-free draft schedule using the Genetic Algorithm, then review and approve.
+            </p>
+            <button
+              type="button"
+              className="royal-btn"
+              style={{ width: '100%' }}
+              disabled={optimizing}
+              onClick={handleGenerateDraft}
+            >
+              {optimizing ? 'Optimising...' : 'Generate Draft Timetable'}
+            </button>
+
+            {draftResult && (
+              <div
+                style={{
+                  marginTop: '12px',
+                  padding: '10px',
+                  border: '1px solid var(--gold)',
+                  borderRadius: '6px',
+                  background: 'rgba(245, 240, 228, 0.85)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span className="notice-tag">
+                    Draft ({draftResult.draft.length} slots)
+                  </span>
+                  <span className={`status-pill ${draftResult.clashes === 0 ? 'status-open' : 'status-urgent'}`}>
+                    {draftResult.clashes} Clashes
+                  </span>
+                </div>
+                {draftResult.draft.map((slot, idx) => (
+                  <div key={idx} className="item-meta" style={{ marginBottom: '4px' }}>
+                    {slot.day_of_week} {slot.start_time} • {slot.subject_code} ({slot.room})
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="royal-btn"
+                  style={{ width: '100%', marginTop: '10px' }}
+                  onClick={handleApproveDraft}
+                >
+                  Approve &amp; Publish Draft
+                </button>
+              </div>
+            )}
+          </div>
+
           <h2 className="section-heading">Add Timetable Slot</h2>
           <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <select
