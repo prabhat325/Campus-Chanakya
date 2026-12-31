@@ -194,6 +194,77 @@ def predict_student_sgpa(db: sqlite3.Connection, student_id: int) -> dict[str, A
     }
 
 
+def simulate_student_sgpa(
+    db: sqlite3.Connection,
+    student_id: int,
+    attendance_pct: float,
+    internal_marks_avg: float,
+    assignment_on_time_rate: float,
+) -> dict[str, Any]:
+    """Run a non-persisted What-If SGPA simulation using custom attendance & internal inputs."""
+    base = _extract_student_features(db, student_id) or {
+        "prev_sgpa": 7.2,
+        "prev_cgpa": 7.2,
+        "attendance_pct": attendance_pct,
+        "attendance_trend": 0.0,
+        "internal_marks_avg": internal_marks_avg,
+        "assignment_on_time_rate": assignment_on_time_rate,
+        "late_submissions_count": 0,
+    }
+    sim_raw = {
+        **base,
+        "attendance_pct": round(attendance_pct, 2),
+        "internal_marks_avg": round(internal_marks_avg, 2),
+        "assignment_on_time_rate": round(assignment_on_time_rate, 3),
+        "late_submissions_count": int(round((1.0 - assignment_on_time_rate) * 8)),
+    }
+
+    df = build_features(pd.DataFrame([sim_raw]))
+    bundle = _load_bundle(SGPA_MODEL_PATH)
+
+    if bundle is not None:
+        model = bundle["model"]
+        model_name = bundle["model_name"]
+        model_version = bundle["model_version"]
+        cols = bundle["feature_columns"]
+        pred_val = round(float(max(0.0, min(10.0, model.predict(df[cols])[0]))), 2)
+        factors = explain_prediction(model, df, cols, top_k=3)
+    else:
+        model_name = "rule_fallback"
+        model_version = "1.0.0"
+        pred_val = round(
+            max(
+                3.0,
+                min(
+                    10.0,
+                    0.7 * sim_raw["prev_sgpa"]
+                    + 0.02 * (sim_raw["attendance_pct"] - 75.0)
+                    + 0.05 * (sim_raw["internal_marks_avg"] - 24.0),
+                ),
+            ),
+            2,
+        )
+        factors = [
+            {
+                "feature": "attendance_pct",
+                "label": "Attendance Percentage",
+                "value": sim_raw["attendance_pct"],
+                "impact": round(0.02 * (sim_raw["attendance_pct"] - 75.0), 3),
+                "direction": "positive" if sim_raw["attendance_pct"] >= 75 else "negative",
+            }
+        ]
+
+    return {
+        "status": "ok",
+        "predicted_sgpa": pred_val,
+        "message": "What-If simulation (not saved to history).",
+        "model_name": model_name,
+        "model_version": model_version,
+        "is_advisory": True,
+        "factors": factors,
+    }
+
+
 def predict_class_risk(db: sqlite3.Connection, prof_id: int) -> dict[str, Any]:
     """Predict Low/Medium/High risk strictly for students in the professor's classes."""
     students = db.execute(

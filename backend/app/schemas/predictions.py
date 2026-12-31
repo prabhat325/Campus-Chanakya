@@ -1,6 +1,6 @@
 """Pydantic schemas for F1 (SGPA Prediction) and F2 (Academic Risk) endpoints."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class PredictionFactor(BaseModel):
@@ -19,6 +19,12 @@ class StudentPredictionResponse(BaseModel):
     model_version: str
     is_advisory: bool = True
     factors: list[PredictionFactor] = []
+
+
+class WhatIfSimulationRequest(BaseModel):
+    attendance_pct: float = Field(..., ge=0.0, le=100.0)
+    internal_marks_avg: float = Field(..., ge=0.0, le=40.0)
+    assignment_on_time_rate: float = Field(default=0.85, ge=0.0, le=1.0)
 
 
 class StudentRiskItem(BaseModel):
