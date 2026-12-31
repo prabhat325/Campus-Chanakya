@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import './Dashboard.css';
 
@@ -12,6 +14,32 @@ const PORTAL_CARDS = [
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
+  const [supportQueue, setSupportQueue] = useState([]);
+  const [supportFeedback, setSupportFeedback] = useState('');
+
+  const loadSupportQueue = () => {
+    apiRequest('/admin/support-requests')
+      .then((data) => setSupportQueue(Array.isArray(data) ? data : []))
+      .catch(() => setSupportQueue([]));
+  };
+
+  useEffect(() => {
+    loadSupportQueue();
+  }, []);
+
+  const handleResolve = async (id, resetPassword) => {
+    setSupportFeedback('');
+    try {
+      const res = await apiRequest(`/admin/support-requests/${id}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify({ reset_password: resetPassword }),
+      });
+      setSupportFeedback(res.message || 'Resolved.');
+      loadSupportQueue();
+    } catch (err) {
+      setSupportFeedback(err.message || 'Could not resolve request.');
+    }
+  };
 
   return (
     <div>
@@ -29,6 +57,7 @@ export default function AdminDashboardPage() {
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
           gap: '18px',
+          marginBottom: '24px',
         }}
       >
         {PORTAL_CARDS.map((card) => (
@@ -52,6 +81,56 @@ export default function AdminDashboardPage() {
           </Link>
         ))}
       </div>
+
+      <section className="section-card">
+        <h2 className="section-heading">Login &amp; Password Support Queue ({supportQueue.length})</h2>
+        {supportFeedback && (
+          <p className="item-meta" style={{ color: 'var(--primary)', marginBottom: '10px' }}>
+            {supportFeedback}
+          </p>
+        )}
+        {supportQueue.length === 0 ? (
+          <p className="item-meta">No login or password recovery requests yet.</p>
+        ) : (
+          supportQueue.map((req) => (
+            <div key={req.id} className="assignment-row">
+              <div>
+                <div className="item-title">
+                  {req.identifier_or_email} •{' '}
+                  <span style={{ fontSize: '0.8rem', color: 'var(--gold)' }}>
+                    {req.request_type === 'forgot_id' ? 'Forgot ID' : 'Password Reset'}
+                  </span>
+                </div>
+                <div className="item-meta">
+                  {req.message || 'No additional note'} • Status: {req.status.toUpperCase()}
+                </div>
+              </div>
+              {req.status === 'pending' ? (
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="royal-btn"
+                    style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                    onClick={() => handleResolve(req.id, true)}
+                  >
+                    Reset Password &amp; Resolve
+                  </button>
+                  <button
+                    type="button"
+                    className="status-pill status-open"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => handleResolve(req.id, false)}
+                  >
+                    Mark Resolved
+                  </button>
+                </div>
+              ) : (
+                <span className="status-pill status-open">Resolved</span>
+              )}
+            </div>
+          ))
+        )}
+      </section>
     </div>
   );
 }
