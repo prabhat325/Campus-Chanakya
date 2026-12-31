@@ -115,3 +115,22 @@ def test_notice_analyze_and_admin_category_correction(client: TestClient) -> Non
         ).status_code
         == 403
     )
+
+    # Admin uploads a notice text file -> extracted, classified, and deadline detected
+    upload_res = client.post(
+        "/api/announcements/upload",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        files={
+            "file": (
+                "exam_notice.txt",
+                b"URGENT: End-semester examination seating plan published. Last date 2027-03-05.",
+                "text/plain",
+            )
+        },
+    )
+    assert upload_res.status_code == 200
+    up = upload_res.json()
+    assert up["extractor"] == "plain_text"
+    assert up["category"] == "Examination"
+    assert up["deadline"] == "2027-03-05"
+    assert up["urgency"] == "urgent"
