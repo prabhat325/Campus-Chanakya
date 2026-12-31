@@ -17,7 +17,7 @@ from backend.app.api.moderation import router as moderation_router
 from backend.app.api.predictions import router as predictions_router
 from backend.app.api.recommendations import router as recommendations_router
 from backend.app.api.results import router as results_router
-from backend.app.api.timetable import router as timetable_router
+from backend.app.api.timetable import admin_timetable_router, router as timetable_router
 from backend.app.core.config import get_settings
 from backend.database.schema import init_db
 
@@ -58,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(predictions_router)
     app.include_router(moderation_router)
     app.include_router(recommendations_router)
+    app.include_router(admin_timetable_router)
     return app
 
 
