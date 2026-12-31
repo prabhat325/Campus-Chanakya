@@ -15,6 +15,7 @@ from backend.app.api.clubs import router as clubs_router
 from backend.app.api.feed import router as feed_router
 from backend.app.api.moderation import router as moderation_router
 from backend.app.api.predictions import router as predictions_router
+from backend.app.api.recommendations import router as recommendations_router
 from backend.app.api.results import router as results_router
 from backend.app.api.timetable import router as timetable_router
 from backend.app.core.config import get_settings
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_router)
     app.include_router(predictions_router)
     app.include_router(moderation_router)
+    app.include_router(recommendations_router)
     return app
 
 
