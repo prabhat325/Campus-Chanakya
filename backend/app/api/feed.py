@@ -1,5 +1,6 @@
 """Clean Feed router: anonymous student discussions, voting, and admin removal."""
 
+import json
 import sqlite3
 from typing import Any
 
@@ -8,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from backend.app.core.database import get_db
 from backend.app.core.security import get_current_user, require_role
 from backend.app.schemas.feed import FeedPostCreate, FeedPostResponse, FeedVoteRequest
+from backend.app.services.moderation_service import moderate_post_text
 
 router = APIRouter(prefix="/api/feed", tags=["feed"])
 
@@ -37,14 +39,32 @@ def create_feed_post(
     author_student_id = int(current_user["sub"]) if current_user["role"] == "student" else None
     alias = "Anonymous Scholar" if current_user["role"] == "student" else "Faculty Member"
 
+    mod = moderate_post_text(payload.title, payload.content)
+    mod_status = mod["status"]
+
     cursor = db.execute(
         """
         INSERT INTO posts (title, content, category, author_alias, author_student_id, moderation_status)
-        VALUES (?, ?, ?, ?, ?, 'approved')
+        VALUES (?, ?, ?, ?, ?, ?)
         """,
-        (payload.title, payload.content, payload.category, alias, author_student_id),
+        (payload.title, payload.content, payload.category, alias, author_student_id, mod_status),
     )
-    row = db.execute("SELECT * FROM posts WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    post_id = cursor.lastrowid
+    if mod_status in ("held", "rejected"):
+        db.execute(
+            """
+            INSERT INTO moderation_reviews (post_id, labels_json, confidence, model_name, model_version, admin_decision)
+            VALUES (?, ?, ?, ?, ?, 'pending')
+            """,
+            (
+                post_id,
+                json.dumps(mod["labels"]),
+                mod["confidence"],
+                mod["model_name"],
+                mod["model_version"],
+            ),
+        )
+    row = db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
     return FeedPostResponse(**dict(row))
 
 

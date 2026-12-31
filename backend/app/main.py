@@ -13,6 +13,7 @@ from backend.app.api.attendance import router as attendance_router
 from backend.app.api.auth import router as auth_router
 from backend.app.api.clubs import router as clubs_router
 from backend.app.api.feed import router as feed_router
+from backend.app.api.moderation import router as moderation_router
 from backend.app.api.predictions import router as predictions_router
 from backend.app.api.results import router as results_router
 from backend.app.api.timetable import router as timetable_router
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(feed_router)
     app.include_router(admin_router)
     app.include_router(predictions_router)
+    app.include_router(moderation_router)
     return app
 
 
