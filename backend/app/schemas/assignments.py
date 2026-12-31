@@ -21,6 +21,23 @@ class AssignmentResponse(AssignmentCreate):
     teacher_id: int
     teacher_name: str | None = None
     created_at: str
+    my_submitted: bool = False
+    my_is_late: bool = False
+
+
+class SubmissionCreate(BaseModel):
+    submission_note: str = Field(..., min_length=2, max_length=2000)
+
+
+class SubmissionResponse(BaseModel):
+    id: int
+    assignment_id: int
+    student_id: int
+    reg_no: str | None = None
+    student_name: str | None = None
+    submitted_at: str
+    is_late: bool
+    file_path: str | None = None
 
 
 class AssignmentHelpRequest(BaseModel):
