@@ -19,16 +19,16 @@ def generate_synthetic_academic_data(
     rows: list[dict[str, float | int | str | bool]] = []
 
     for stu_idx in range(1, n_students + 1):
-        base_ability = float(np.clip(rng.normal(7.4, 1.15), 4.2, 9.6))
-        prev_sgpa = float(np.clip(base_ability + rng.normal(0.0, 0.35), 4.0, 9.8))
+        base_ability = float(np.clip(rng.normal(7.0, 1.35), 4.0, 9.6))
+        prev_sgpa = float(np.clip(base_ability + rng.normal(0.0, 0.35), 3.8, 9.8))
         sgpa_history = [prev_sgpa]
 
         for sem in range(2, semesters + 2):
             attendance_pct = float(
-                np.clip(62.0 + (base_ability - 4.0) * 5.2 + rng.normal(0.0, 7.5), 38.0, 99.0)
+                np.clip(60.0 + (base_ability - 4.0) * 5.0 + rng.normal(0.0, 9.5), 35.0, 99.0)
             )
             prev_att = float(
-                np.clip(attendance_pct + rng.normal(0.0, 5.0), 38.0, 99.0)
+                np.clip(attendance_pct + rng.normal(0.0, 5.0), 35.0, 99.0)
             )
             attendance_trend = round(attendance_pct - prev_att, 2)
 
@@ -40,27 +40,27 @@ def generate_synthetic_academic_data(
 
             internal_marks_avg = float(
                 np.clip(
-                    12.0 + base_ability * 2.1 + (attendance_pct - 70.0) * 0.14 + rng.normal(0.0, 2.2),
-                    8.0,
+                    11.0 + base_ability * 2.0 + (attendance_pct - 70.0) * 0.15 + rng.normal(0.0, 2.6),
+                    7.0,
                     39.5,
                 )
             )
 
             prev_cgpa = float(round(np.mean(sgpa_history), 2))
-            # Realistic target SGPA driven by prior performance, attendance, internals, and submissions
+            # Realistic target SGPA centered on prior performance + current semester signals
             target_sgpa = (
-                0.42 * prev_sgpa
-                + 0.18 * prev_cgpa
+                0.65 * prev_sgpa
+                + 0.35 * prev_cgpa
                 + 0.025 * (attendance_pct - 75.0)
-                + 0.12 * (internal_marks_avg - 24.0)
-                + 0.85 * (on_time_rate - 0.7)
+                + 0.08 * (internal_marks_avg - 24.0)
+                + 0.70 * (on_time_rate - 0.7)
                 + rng.normal(0.0, 0.28)
             )
             target_sgpa = float(round(np.clip(target_sgpa, 3.2, 9.95), 2))
 
-            if target_sgpa < 6.0 or attendance_pct < 62.0 or internal_marks_avg < 18.0:
+            if target_sgpa < 6.3 or attendance_pct < 65.0 or internal_marks_avg < 19.0:
                 risk_level = "High"
-            elif target_sgpa < 7.2 or attendance_pct < 75.0:
+            elif target_sgpa < 7.5 or attendance_pct < 75.0:
                 risk_level = "Medium"
             else:
                 risk_level = "Low"
