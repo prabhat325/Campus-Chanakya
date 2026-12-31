@@ -93,3 +93,20 @@ def test_admin_student_and_professor_crud_with_rbac(client: TestClient) -> None:
         ).status_code
         == 200
     )
+
+
+def test_admin_bulk_csv_student_upload(client: TestClient) -> None:
+    admin_token = _login(client, "admin", "AdminPass!123")
+    csv_bytes = (
+        b"reg_no,name,email,branch,semester,batch\n"
+        b"2024CSE001,Duplicate Student,dup@campuschanakya.edu,CSE,4,A\n"
+        b"2024MNC050,Arya Bhatta,arya50@campuschanakya.edu,MNC,4,A\n"
+        b"2024EE051,Nikhil Joshi,nikhil51@campuschanakya.edu,EE,4,A\n"
+    )
+    res = client.post(
+        "/api/admin/students/bulk-csv",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        files={"file": ("students.csv", csv_bytes, "text/csv")},
+    )
+    assert res.status_code == 201
+    assert res.json() == {"inserted": 2, "skipped": 1}
