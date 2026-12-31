@@ -125,3 +125,28 @@ def test_what_if_sgpa_simulator_responds_to_higher_inputs(client: TestClient) ->
     assert low_sim.status_code == 200
     assert high_sim.status_code == 200
     assert high_sim.json()["predicted_sgpa"] > low_sim.json()["predicted_sgpa"]
+
+
+def test_rule_fallback_preserves_high_performer_sgpa(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backend.app.services import prediction_service
+
+    monkeypatch.setattr(prediction_service, "SGPA_MODEL_PATH", tmp_path / "missing.pkl")
+    prof_token = _login(client, "PROF001", "ProfPass!123")
+    stu_token = _login(client, "2024CSE001", "StudentPass!123")
+
+    client.post(
+        "/api/results",
+        headers={"Authorization": f"Bearer {prof_token}"},
+        json={
+            "semester": 3,
+            "subject_code": "CS301",
+            "subject_name": "Algorithms",
+            "items": [{"student_id": 1, "internal_marks": 36, "external_marks": 54, "credits": 4}],
+        },
+    )
+    res = client.get("/api/student/prediction", headers={"Authorization": f"Bearer {stu_token}"})
+    assert res.status_code == 200
+    assert res.json()["model_name"] == "rule_fallback"
+    assert res.json()["predicted_sgpa"] >= 9.0
