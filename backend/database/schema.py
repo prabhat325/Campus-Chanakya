@@ -113,6 +113,68 @@ CREATE TABLE IF NOT EXISTS post_votes (
     vote INTEGER NOT NULL CHECK (vote IN (-1, 1)),
     UNIQUE(post_id, voter_id)
 );
+
+CREATE TABLE IF NOT EXISTS submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_late INTEGER NOT NULL DEFAULT 0,
+    file_path TEXT,
+    UNIQUE(assignment_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS predictions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    prediction_type TEXT NOT NULL CHECK (prediction_type IN ('sgpa', 'risk')),
+    predicted_value TEXT NOT NULL,
+    factors_json TEXT NOT NULL DEFAULT '[]',
+    model_name TEXT NOT NULL,
+    model_version TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS moderation_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    labels_json TEXT NOT NULL DEFAULT '[]',
+    confidence REAL NOT NULL DEFAULT 0.0,
+    model_name TEXT NOT NULL,
+    model_version TEXT NOT NULL,
+    admin_decision TEXT NOT NULL DEFAULT 'pending'
+        CHECK (admin_decision IN ('pending', 'approved', 'rejected')),
+    reviewed_by INTEGER REFERENCES admins(id) ON DELETE SET NULL,
+    reviewed_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS interactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_role TEXT NOT NULL CHECK (user_role IN ('student', 'professor', 'admin')),
+    user_id INTEGER NOT NULL,
+    item_type TEXT NOT NULL CHECK (item_type IN ('club', 'event', 'course', 'internship', 'notice')),
+    item_id INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('view', 'click', 'join', 'bookmark')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS rooms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    room_code TEXT NOT NULL UNIQUE,
+    capacity INTEGER NOT NULL DEFAULT 60,
+    room_type TEXT NOT NULL DEFAULT 'lecture' CHECK (room_type IN ('lecture', 'lab'))
+);
+
+CREATE TABLE IF NOT EXISTS faculty_availability (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+    day_of_week TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    is_available INTEGER NOT NULL DEFAULT 1,
+    UNIQUE(teacher_id, day_of_week, start_time, end_time)
+);
 """
 
 
