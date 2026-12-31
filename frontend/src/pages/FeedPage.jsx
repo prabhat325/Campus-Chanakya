@@ -10,6 +10,7 @@ export default function FeedPage() {
   const isAdmin = user?.role === 'admin';
 
   const [posts, setPosts] = useState([]);
+  const [modQueue, setModQueue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ title: '', content: '', category: 'General' });
   const [msg, setMsg] = useState('');
@@ -20,25 +21,48 @@ export default function FeedPage() {
       .then((data) => setPosts(Array.isArray(data) ? data : []))
       .catch(() => setPosts([]))
       .finally(() => setLoading(false));
+    if (isAdmin) {
+      apiRequest('/admin/moderation')
+        .then((data) => setModQueue(Array.isArray(data) ? data : []))
+        .catch(() => setModQueue([]));
+    }
   };
 
   useEffect(() => {
     loadFeed();
-  }, []);
+  }, [isAdmin]);
 
   const handlePost = async (e) => {
     e.preventDefault();
     setMsg('');
     try {
-      await apiRequest('/feed', {
+      const created = await apiRequest('/feed', {
         method: 'POST',
         body: JSON.stringify(form),
       });
       setForm({ title: '', content: '', category: 'General' });
-      setMsg('Post published to Clean Feed.');
+      if (created.moderation_status === 'held') {
+        setMsg('Post held for admin moderation review.');
+      } else if (created.moderation_status === 'rejected') {
+        setMsg('Post rejected by safety filter.');
+      } else {
+        setMsg('Post published to Clean Feed.');
+      }
       loadFeed();
     } catch (err) {
       setMsg(err.message || 'Could not submit post.');
+    }
+  };
+
+  const handleModerationDecision = async (reviewId, decision) => {
+    try {
+      await apiRequest(`/admin/moderation/${reviewId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ decision }),
+      });
+      loadFeed();
+    } catch {
+      // ignore
     }
   };
 
@@ -128,6 +152,50 @@ export default function FeedPage() {
         </section>
 
         <aside className="section-card">
+          {isAdmin && (
+            <div style={{ marginBottom: '22px' }}>
+              <h2 className="section-heading">Moderation Review Queue ({modQueue.length})</h2>
+              {modQueue.length === 0 ? (
+                <p className="item-meta">No flagged posts in the queue.</p>
+              ) : (
+                modQueue.map((item) => (
+                  <div key={item.id} className="notice-item">
+                    <div className="notice-tag">
+                      {item.admin_decision.toUpperCase()} • {Math.round(item.confidence * 100)}%
+                    </div>
+                    <div className="item-title">{item.post_title}</div>
+                    <div className="item-meta">{item.post_content}</div>
+                    {item.labels?.length > 0 && (
+                      <div className="item-meta" style={{ color: 'var(--decree)', marginTop: '4px' }}>
+                        Flags: {item.labels.join(', ')}
+                      </div>
+                    )}
+                    {item.admin_decision === 'pending' && (
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                        <button
+                          type="button"
+                          className="status-pill status-open"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleModerationDecision(item.id, 'approved')}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="status-pill status-urgent"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => handleModerationDecision(item.id, 'rejected')}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
           <h2 className="section-heading">Create Anonymous Post</h2>
           <form onSubmit={handlePost} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <input

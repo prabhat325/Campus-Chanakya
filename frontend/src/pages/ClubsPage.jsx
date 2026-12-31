@@ -6,6 +6,7 @@ const CATEGORIES = ['All', 'Technical', 'Cultural', 'Sports', 'Literary'];
 
 export default function ClubsPage() {
   const [clubs, setClubs] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
   const [category, setCategory] = useState('All');
   const [selectedClub, setSelectedClub] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -18,6 +19,20 @@ export default function ClubsPage() {
       .catch(() => setClubs([]))
       .finally(() => setLoading(false));
   }, [category]);
+
+  useEffect(() => {
+    apiRequest('/student/recommendations?top_k=4')
+      .then((data) => setRecommendations(Array.isArray(data?.items) ? data.items : []))
+      .catch(() => setRecommendations([]));
+  }, []);
+
+  const handleExploreClub = (club) => {
+    setSelectedClub(club);
+    apiRequest('/interactions', {
+      method: 'POST',
+      body: JSON.stringify({ item_type: 'club', item_id: club.id, action: 'click' }),
+    }).catch(() => {});
+  };
 
   return (
     <div>
@@ -44,6 +59,27 @@ export default function ClubsPage() {
           </button>
         ))}
       </div>
+
+      {recommendations.length > 0 && (
+        <section className="section-card" style={{ marginBottom: '22px' }}>
+          <h2 className="section-heading">Recommended For You</h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '12px',
+            }}
+          >
+            {recommendations.map((rec) => (
+              <div key={`${rec.item_type}-${rec.item_id}`} className="schedule-slot" style={{ marginBottom: 0 }}>
+                <div className="schedule-time">{rec.item_type.toUpperCase()} • {rec.category}</div>
+                <div className="item-title" style={{ fontSize: '0.92rem' }}>{rec.title}</div>
+                <div className="item-meta">{rec.reason}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {selectedClub && (
         <section className="section-card" style={{ marginBottom: '20px', borderColor: 'var(--gold)' }}>
@@ -102,7 +138,7 @@ export default function ClubsPage() {
               <button
                 type="button"
                 className="royal-btn"
-                onClick={() => setSelectedClub(club)}
+                onClick={() => handleExploreClub(club)}
               >
                 Explore Club
               </button>
