@@ -53,6 +53,24 @@ export default function AdminStudentsPage() {
     }
   };
 
+  const handleBulkCsv = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMsg('');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await apiRequest('/admin/students/bulk-csv', {
+        method: 'POST',
+        body: formData,
+      });
+      setMsg(`CSV import complete: ${res.inserted} enrolled, ${res.skipped} skipped.`);
+      loadStudents();
+    } catch (err) {
+      setMsg(err.message || 'CSV upload failed.');
+    }
+  };
+
   return (
     <div>
       <header className="dashboard-header">
@@ -95,6 +113,14 @@ export default function AdminStudentsPage() {
         </section>
 
         <aside className="section-card">
+          <div style={{ marginBottom: '18px', paddingBottom: '14px', borderBottom: '1px solid var(--border)' }}>
+            <h2 className="section-heading">Bulk CSV Import</h2>
+            <p className="item-meta" style={{ marginBottom: '8px' }}>
+              Columns: <code>reg_no,name,email,branch,semester,batch</code>
+            </p>
+            <input type="file" accept=".csv" onChange={handleBulkCsv} style={{ fontSize: '0.82rem' }} />
+          </div>
+
           <h2 className="section-heading">Enroll Student</h2>
           <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <input
