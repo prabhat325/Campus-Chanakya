@@ -15,6 +15,7 @@ from backend.app.core.security import (
 from backend.app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
+    SupportRequestCreate,
     TokenResponse,
     UserProfileResponse,
 )
@@ -121,3 +122,21 @@ def get_me(
         role=role,
         must_change_password=bool(row["must_change_password"]) if role == "student" else False,
     )
+
+
+@router.post("/support-request", status_code=status.HTTP_201_CREATED)
+def submit_support_request(
+    payload: SupportRequestCreate,
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, str]:
+    """Submit a login ID or password recovery request to the campus administrator."""
+    db.execute(
+        """
+        INSERT INTO support_requests (identifier_or_email, request_type, message, status)
+        VALUES (?, ?, ?, 'pending')
+        """,
+        (payload.identifier_or_email.strip(), payload.request_type, payload.message.strip()),
+    )
+    return {
+        "message": "Your request has been sent to the campus administrator."
+    }

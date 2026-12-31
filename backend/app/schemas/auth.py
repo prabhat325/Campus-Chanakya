@@ -33,3 +33,9 @@ class UserProfileResponse(BaseModel):
     email: str
     role: UserRole
     must_change_password: bool = False
+
+
+class SupportRequestCreate(BaseModel):
+    identifier_or_email: str = Field(..., min_length=3, max_length=160)
+    request_type: Literal["forgot_id", "password_reset"] = "password_reset"
+    message: str = Field(default="", max_length=500)

@@ -40,3 +40,17 @@ class AdminProfessorResponse(BaseModel):
     email: str
     department: str
     created_at: str
+
+
+class SupportRequestResponse(BaseModel):
+    id: int
+    identifier_or_email: str
+    request_type: str
+    message: str
+    status: str
+    created_at: str
+    resolved_at: str | None = None
+
+
+class SupportResolveRequest(BaseModel):
+    reset_password: bool = True

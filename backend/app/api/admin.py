@@ -1,5 +1,6 @@
 """Admin management router: student and professor accounts."""
 
+from datetime import datetime, timezone
 import csv
 import io
 import sqlite3
@@ -14,6 +15,8 @@ from backend.app.schemas.admin import (
     AdminProfessorResponse,
     AdminStudentCreate,
     AdminStudentResponse,
+    SupportRequestResponse,
+    SupportResolveRequest,
 )
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -193,3 +196,62 @@ def delete_professor(
     if cursor.rowcount == 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Professor not found.")
     return {"message": "Professor deleted."}
+
+
+@router.get("/support-requests", response_model=list[SupportRequestResponse])
+def list_support_requests(
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> list[SupportRequestResponse]:
+    """List login/password recovery requests for admin review."""
+    rows = db.execute(
+        """
+        SELECT * FROM support_requests
+        ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, id DESC
+        """
+    ).fetchall()
+    return [SupportRequestResponse(**dict(r)) for r in rows]
+
+
+@router.post("/support-requests/{request_id}/resolve")
+def resolve_support_request(
+    request_id: int,
+    payload: SupportResolveRequest,
+    _admin: dict[str, Any] = Depends(require_role("admin")),
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, str]:
+    """Resolve a support request and optionally reset the matching student/professor password."""
+    req = db.execute("SELECT * FROM support_requests WHERE id = ?", (request_id,)).fetchone()
+    if req is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Support request not found.")
+
+    ident = req["identifier_or_email"]
+    reset_info = "Resolved without password reset."
+    if payload.reset_password:
+        stu = db.execute(
+            "SELECT id FROM students WHERE reg_no = ? OR email = ?", (ident, ident)
+        ).fetchone()
+        if stu is not None:
+            db.execute(
+                "UPDATE students SET password_hash = ?, must_change_password = 1 WHERE id = ?",
+                (hash_password("Student!2026"), stu["id"]),
+            )
+            reset_info = "Student password reset to Student!2026 (must change on login)."
+        else:
+            prof = db.execute(
+                "SELECT id FROM teachers WHERE emp_id = ? OR email = ?", (ident, ident)
+            ).fetchone()
+            if prof is not None:
+                db.execute(
+                    "UPDATE teachers SET password_hash = ? WHERE id = ?",
+                    (hash_password("Professor!2026"), prof["id"]),
+                )
+                reset_info = "Professor password reset to Professor!2026."
+            else:
+                reset_info = "No matching student/professor account found; marked resolved."
+
+    db.execute(
+        "UPDATE support_requests SET status = 'resolved', resolved_at = ? WHERE id = ?",
+        (datetime.now(timezone.utc).isoformat(), request_id),
+    )
+    return {"message": reset_info}
