@@ -78,3 +78,40 @@ def test_announcements_list_publish_and_delete(client: TestClient) -> None:
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert deleted.status_code == 200
+
+
+def test_notice_analyze_and_admin_category_correction(client: TestClient) -> None:
+    admin_token = _login(client, "admin", "AdminPass!123")
+    student_token = _login(client, "2024CSE001", "StudentPass!123")
+
+    analyze_res = client.post(
+        "/api/announcements/analyze",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={
+            "text": "URGENT: Mid-semester examination schedule for CSE released. Last date 2027-02-10."
+        },
+    )
+    assert analyze_res.status_code == 200
+    body = analyze_res.json()
+    assert body["category"] == "Examination"
+    assert body["deadline"] == "2027-02-10"
+    assert body["urgency"] == "urgent"
+
+    # Admin corrects category on existing notice 1
+    patch_res = client.put(
+        "/api/announcements/1",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"category": "Academic Deadlines"},
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()["category"] == "Academic Deadlines"
+
+    # Student cannot analyze or update
+    assert (
+        client.post(
+            "/api/announcements/analyze",
+            headers={"Authorization": f"Bearer {student_token}"},
+            json={"text": "Should fail"},
+        ).status_code
+        == 403
+    )
