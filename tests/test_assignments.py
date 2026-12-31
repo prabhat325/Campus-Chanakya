@@ -83,3 +83,21 @@ def test_professor_creates_assignment_and_student_gets_help_fallback(client: Tes
     assert help_res.status_code == 200
     assert help_res.json()["source"] == "fallback"
     assert "Study Plan" in help_res.json()["response"]
+
+    # Student submits assignment (on time)
+    sub_res = client.post(
+        f"/api/assignments/{assignment_id}/submit",
+        headers={"Authorization": f"Bearer {student_token}"},
+        json={"submission_note": "https://github.com/student/ols-lab"},
+    )
+    assert sub_res.status_code == 201
+    assert sub_res.json()["is_late"] is False
+
+    # Professor views submissions for their assignment
+    subs_list = client.get(
+        f"/api/assignments/{assignment_id}/submissions",
+        headers={"Authorization": f"Bearer {prof_token}"},
+    )
+    assert subs_list.status_code == 200
+    assert len(subs_list.json()) == 1
+    assert subs_list.json()[0]["reg_no"] == "2024CSE001"
