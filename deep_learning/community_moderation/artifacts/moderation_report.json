@@ -1,0 +1,24 @@
+{
+  "task": "community_moderation",
+  "model_name": "tfidf_ovr_logreg",
+  "model_version": "1.0.0",
+  "labels": [
+    "toxic",
+    "harassment",
+    "hate",
+    "offensive",
+    "threatening"
+  ],
+  "train_rows": 285,
+  "test_rows": 95,
+  "macro_f1": 1.0,
+  "per_label_recall": {
+    "toxic": 1.0,
+    "harassment": 1.0,
+    "hate": 1.0,
+    "offensive": 1.0,
+    "threatening": 1.0
+  },
+  "threatening_recall": 1.0,
+  "is_synthetic": true
+}
