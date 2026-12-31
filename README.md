@@ -406,6 +406,6 @@ Campus Chanakya aims to build a unified intelligent campus ecosystem where stude
 
 ## 👨‍💻 Repository
 
-**GitHub:** [Campus-Chanakya](https://github.com/Aayansh207/Campus-Chanakya)
+**GitHub:** [Campus-Chanakya](https://github.com/prabhat325/Campus-Chanakya)
 
 ⭐ If you find this project interesting, consider starring the repository!
